@@ -1,5 +1,5 @@
 // lib/main.dart
-// Viorik — Flutter + SoLoud 5.5.0 Cross-Platform Audio Player (Android & iOS)
+// Viorik — Flutter + JUCE 8 (8.0.17) Cross-Platform Audio Player (Android & iOS)
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';

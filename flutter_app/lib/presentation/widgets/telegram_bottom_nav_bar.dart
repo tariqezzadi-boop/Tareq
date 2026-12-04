@@ -112,34 +112,36 @@ class TelegramBottomNavBar extends StatelessWidget {
     final borderWidth = adapt.snap(1.0).clamp(0.5, 1.5);
 
     return Expanded(
-      child: GestureDetector(
-        onTap: () => onTap(index),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: EdgeInsets.symmetric(
-            horizontal: adapt.dp(4).clamp(2.0, 6.0),
-            vertical: adapt.dp(6).clamp(4.0, 8.0),
-          ),
-          decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryPurple.withOpacity(0.18) : Colors.transparent,
-            borderRadius: BorderRadius.circular(20),
-            border: isSelected
-                ? Border.all(
-                    color: AppTheme.primaryPurple.withOpacity(0.4),
-                    width: borderWidth,
-                  )
-                : null,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
+      child: Semantics(
+        label: label,
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
+          onTap: () => onTap(index),
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: EdgeInsets.symmetric(
+              horizontal: adapt.dp(4).clamp(2.0, 6.0),
+              vertical: adapt.dp(10).clamp(8.0, 12.0),
+            ),
+            decoration: BoxDecoration(
+              color: isSelected ? AppTheme.primaryPurple.withOpacity(0.18) : Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+              border: isSelected
+                  ? Border.all(
+                      color: AppTheme.primaryPurple.withOpacity(0.4),
+                      width: borderWidth,
+                    )
+                  : null,
+            ),
+            child: Center(
+              child: Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Icon(
                     icon,
-                    size: (isCenter ? adapt.dp(22) : adapt.dp(20)).clamp(17.0, 26.0),
+                    size: (isCenter ? adapt.dp(24) : adapt.dp(22)).clamp(20.0, 26.0),
                     color: isSelected ? activeText : colors.textMuted,
                   ),
                   if (badge != null)
@@ -168,19 +170,7 @@ class TelegramBottomNavBar extends StatelessWidget {
                     ),
                 ],
               ),
-              SizedBox(height: adapt.dp(3).clamp(2.0, 5.0)),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: adapt.dp(9).clamp(8.5, 11.0),
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? activeText : colors.textMuted,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

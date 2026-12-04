@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/responsive/device_adaptation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/entities/track_entity.dart';
+import '../widgets/water_droplet_route.dart';
 
 class FullPlayerScreen extends StatefulWidget {
   final ValueListenable<TrackEntity?> trackListenable;
@@ -45,7 +46,7 @@ class FullPlayerScreen extends StatefulWidget {
 
 class _FullPlayerScreenState extends State<FullPlayerScreen> {
   double? _dragSeekSeconds;
-  double _dragDismissY = 0.0;
+  double _dragDismissDy = 0.0;
   double _coverSwipeDx = 0.0;
 
   String _formatDuration(int sec) {
@@ -60,55 +61,75 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
     final colors = AppColors.of(context);
     final adapt = DeviceAdaptation.of(context);
     final viewportHeight = MediaQuery.of(context).size.height;
+    final dismissSpan = math.max(260.0, viewportHeight * 0.56);
 
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
+      onVerticalDragStart: (_) {
+        _dragDismissDy = 0.0;
+        WaterDropletRevealRoute.maybeOf(context)?.startInteractiveDismiss();
+      },
       onVerticalDragUpdate: (details) {
-        if (details.delta.dy > 0 || _dragDismissY > 0) {
-          setState(() {
-            _dragDismissY = (_dragDismissY + details.delta.dy).clamp(0.0, 260.0);
-          });
-        }
+        _dragDismissDy = math.max(0.0, _dragDismissDy + details.delta.dy);
+        final progress = (1.0 - (_dragDismissDy / dismissSpan)).clamp(0.02, 1.0);
+        WaterDropletRevealRoute.maybeOf(context)?.updateInteractiveDismiss(progress);
       },
       onVerticalDragEnd: (details) {
-        final v = details.primaryVelocity ?? 0;
-        if (_dragDismissY > adapt.playerDismissDistance(viewportHeight) ||
+        final v = details.primaryVelocity ?? 0.0;
+        final route = WaterDropletRevealRoute.maybeOf(context);
+        if (route != null) {
+          route.endInteractiveDismiss(
+            velocityPixelsPerSec: v,
+            dismissVelocityThreshold: math.max(320.0, adapt.playerDismissVelocity * 2.0),
+          );
+        } else if (_dragDismissDy > adapt.playerDismissDistance(viewportHeight) ||
             v > adapt.playerDismissVelocity) {
           Navigator.of(context).pop();
-        } else if (_dragDismissY > 0) {
-          setState(() => _dragDismissY = 0.0);
         }
+        _dragDismissDy = 0.0;
       },
       onVerticalDragCancel: () {
-        if (_dragDismissY > 0) {
-          setState(() => _dragDismissY = 0.0);
-        }
+        _dragDismissDy = 0.0;
+        WaterDropletRevealRoute.maybeOf(context)?.cancelInteractiveDismiss();
       },
-      child: AnimatedContainer(
-        duration: _dragDismissY == 0
-            ? const Duration(milliseconds: 160)
-            : Duration.zero,
-        curve: Curves.easeOutCubic,
-        transform: Matrix4.translationValues(0.0, _dragDismissY, 0.0),
-        child: Scaffold(
-          backgroundColor: colors.background,
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final artSize = math
-                    .min(constraints.maxWidth * 0.56, constraints.maxHeight * 0.34)
-                    .clamp(112.0, 260.0);
-                final playBtnSize = adapt.dp(68).clamp(58.0, 78.0);
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: widget.isPlayingListenable,
+                  builder: (context, isPlaying, _) {
+                    return _LiquidInkBackdrop(
+                      isDark: colors.isDark,
+                      isPlaying: isPlaying,
+                    );
+                  },
+                ),
+              ),
+            ),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+              final artSize = math
+                  .min(constraints.maxWidth * 0.56, constraints.maxHeight * 0.34)
+                  .clamp(112.0, 260.0);
+              final playBtnSize = adapt.dp(68).clamp(58.0, 78.0);
+              final needsScroll = constraints.maxHeight < 430.0;
 
-                return SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: adapt.dp(24).clamp(16.0, 32.0),
-                        vertical: adapt.dp(16).clamp(10.0, 22.0),
-                      ),
+              return SingleChildScrollView(
+                physics: needsScroll
+                    ? const ClampingScrollPhysics()
+                    : const NeverScrollableScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: adapt.dp(24).clamp(16.0, 32.0),
+                      vertical: adapt.dp(16).clamp(10.0, 22.0),
+                    ),
                       child: ValueListenableBuilder<TrackEntity?>(
                         valueListenable: widget.trackListenable,
                         builder: (context, track, _) {
@@ -414,6 +435,222 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
               },
             ),
           ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LiquidInkBackdrop extends StatefulWidget {
+  final bool isDark;
+  final bool isPlaying;
+
+  const _LiquidInkBackdrop({
+    required this.isDark,
+    required this.isPlaying,
+  });
+
+  @override
+  State<_LiquidInkBackdrop> createState() => _LiquidInkBackdropState();
+}
+
+class _LiquidInkBackdropState extends State<_LiquidInkBackdrop>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _ctrl;
+  Animation<double>? _routeAnim;
+  bool _isAppResumed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 14000),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final routeAnim = ModalRoute.of(context)?.animation;
+    if (routeAnim != _routeAnim) {
+      _routeAnim?.removeStatusListener(_onRouteStatus);
+      _routeAnim = routeAnim;
+      _routeAnim?.addStatusListener(_onRouteStatus);
+    }
+    _syncAnimationState();
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiquidInkBackdrop oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isPlaying != widget.isPlaying) {
+      _syncAnimationState();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (_isAppResumed != resumed) {
+      _isAppResumed = resumed;
+      _syncAnimationState();
+    }
+  }
+
+  void _onRouteStatus(AnimationStatus _) {
+    if (mounted) _syncAnimationState();
+  }
+
+  void _syncAnimationState() {
+    final routeReady = _routeAnim == null || _routeAnim!.isCompleted;
+    final shouldRun = widget.isPlaying && _isAppResumed && routeReady;
+    if (shouldRun && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    } else if (!shouldRun && _ctrl.isAnimating) {
+      _ctrl.stop(canceled: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _routeAnim?.removeStatusListener(_onRouteStatus);
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final w = size.width;
+    final h = size.height;
+    final plumeSize = math.max(w, h) * 0.56;
+
+    // Pre-rasterized static GPU textures: painted ONCE, never re-painted on animation frames
+    final primaryPlume = RepaintBoundary(
+      child: SizedBox(
+        width: plumeSize,
+        height: plumeSize,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              colors: widget.isDark
+                  ? [
+                      AppTheme.primaryPurple.withOpacity(0.58),
+                      AppTheme.deepPurple.withOpacity(0.32),
+                      const Color(0xFF6D28D9).withOpacity(0.10),
+                      const Color(0x0007050B),
+                    ]
+                  : [
+                      AppTheme.primaryPurple.withOpacity(0.30),
+                      const Color(0xFFC084FC).withOpacity(0.20),
+                      const Color(0xFFE9D5FF).withOpacity(0.08),
+                      const Color(0x00FFFFFF),
+                    ],
+              stops: const [0.0, 0.35, 0.68, 1.0],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final secondaryPlume = RepaintBoundary(
+      child: SizedBox(
+        width: plumeSize,
+        height: plumeSize,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              colors: widget.isDark
+                  ? [
+                      const Color(0xFFC084FC).withOpacity(0.40),
+                      AppTheme.accentIndigo.withOpacity(0.28),
+                      AppTheme.deepPurple.withOpacity(0.08),
+                      const Color(0x0007050B),
+                    ]
+                  : [
+                      AppTheme.deepPurple.withOpacity(0.22),
+                      const Color(0xFFD8B4FE).withOpacity(0.16),
+                      const Color(0xFFF3E8FF).withOpacity(0.06),
+                      const Color(0x00FFFFFF),
+                    ],
+              stops: const [0.0, 0.36, 0.68, 1.0],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return RepaintBoundary(
+      child: Opacity(
+        opacity: widget.isPlaying ? 1.0 : 0.72,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Static subtle base wash (0% CPU/GPU animation cost)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: widget.isDark
+                      ? [
+                          AppTheme.deepPurple.withOpacity(0.24),
+                          const Color(0x0007050B),
+                          AppTheme.accentIndigo.withOpacity(0.18),
+                        ]
+                      : [
+                          const Color(0xFFF3E8FF).withOpacity(0.68),
+                          const Color(0x00FFFFFF),
+                          const Color(0xFFEDE9FE).withOpacity(0.55),
+                        ],
+                ),
+              ),
+            ),
+
+            // Compositor-only stretched liquid ink plume 1 (zero shader redraws per frame)
+            AnimatedBuilder(
+              animation: _ctrl,
+              child: primaryPlume,
+              builder: (context, child) {
+                final t = _ctrl.value * math.pi * 2.0;
+                final dx = -w * 0.12 + w * 0.24 * math.sin(t);
+                final dy = -h * 0.16 + h * 0.18 * math.cos(t * 0.9);
+                final angle = -0.45 + 0.32 * math.sin(t);
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..translate(dx, dy)
+                    ..rotateZ(angle)
+                    ..scale(2.35, 0.48),
+                  child: child,
+                );
+              },
+            ),
+
+            // Compositor-only stretched liquid ink plume 2 (counter-flowing)
+            AnimatedBuilder(
+              animation: _ctrl,
+              child: secondaryPlume,
+              builder: (context, child) {
+                final t = _ctrl.value * math.pi * 2.0;
+                final dx = w * 0.14 + w * 0.22 * math.cos(t + 1.4);
+                final dy = h * 0.18 + h * 0.16 * math.sin(t + 0.7);
+                final angle = 0.52 - 0.30 * math.cos(t + 0.4);
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..translate(dx, dy)
+                    ..rotateZ(angle)
+                    ..scale(2.45, 0.44),
+                  child: child,
+                );
+              },
+            ),
+          ],
         ),
       ),
     );

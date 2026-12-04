@@ -1,36 +1,22 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' show Color;
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:viorik_juce_dsp/viorik_juce_dsp.dart';
 import '../../domain/entities/track_entity.dart';
 import 'notification_artwork.dart'
     if (dart.library.io) 'notification_artwork_io.dart';
 
-class _EnvironmentPreset {
-  final double baseWet;
-  final double roomSize;
-  final double damp;
-  final double width;
-
-  const _EnvironmentPreset({
-    required this.baseWet,
-    required this.roomSize,
-    required this.damp,
-    required this.width,
-  });
-}
-
 /// Unified Cross-Platform Audio Engine (Android & iOS) powered by:
-/// - `flutter_soloud` (`^5.5.0`): Streaming disk playback (`LoadMode.disk`) for
-///   MP3/WAV/FLAC/OGG/OPUS/M4A/AAC, live speed + 432Hz/440Hz tuning,
-///   9-band `parametricEqFilter`, `freeverbFilter` Environment + Reverb,
-///   and automatic `limiterFilter` clipping guard when boosted/wet.
+/// - `viorik_juce_dsp` (JUCE 8.0.17-security via `dart:ffi`):
+///   Oboe (Android) / CoreAudio (iOS) output, `AudioFormatManager` + `BufferingAudioSource`
+///   disk streaming, `-96 dB WindowedSincInterpolator` cubic resampler for live speed +
+///   432Hz/440Hz tuning, 9-band IIR graphic EQ, phase-coherent Mid/Side stereo stage,
+///   studio `juce::dsp::Reverb`, and `juce::dsp::Limiter` clipping guard.
 /// - `audio_service` (Android media notification, lockscreen & iOS Control Center)
 /// - `audio_session` (Audio focus, interruptions & headphone unplug handling)
 /// - `file_picker` (Cross-platform local audio import)
@@ -41,25 +27,15 @@ class NativeAudioBridge {
   static const MethodChannel _channel = MethodChannel('com.viorik.app/audio_engine');
   static const EventChannel _events = EventChannel('com.viorik.app/audio_events');
 
-  static const List<double> _eqBandHz = [
-    63.0,
-    125.0,
-    250.0,
-    500.0,
-    1000.0,
-    2000.0,
-    4000.0,
-    8000.0,
-    16000.0,
-  ];
-
-  static const Map<String, _EnvironmentPreset> _environmentPresets = {
-    'normal': _EnvironmentPreset(baseWet: 0.00, roomSize: 0.25, damp: 0.65, width: 1.00),
-    'room': _EnvironmentPreset(baseWet: 0.14, roomSize: 0.42, damp: 0.58, width: 1.00),
-    'hall': _EnvironmentPreset(baseWet: 0.21, roomSize: 0.72, damp: 0.45, width: 1.00),
-    'stadium': _EnvironmentPreset(baseWet: 0.27, roomSize: 0.88, damp: 0.35, width: 1.00),
-    'plate': _EnvironmentPreset(baseWet: 0.17, roomSize: 0.58, damp: 0.30, width: 1.00),
-    'studio': _EnvironmentPreset(baseWet: 0.09, roomSize: 0.32, damp: 0.70, width: 0.92),
+  /// Must match `kPresets` order in `viorik_juce_engine.cpp`:
+  /// 0=normal, 1=room, 2=hall, 3=stadium, 4=plate, 5=studio
+  static const Map<String, int> _presetIds = {
+    'normal': 0,
+    'room': 1,
+    'hall': 2,
+    'stadium': 3,
+    'plate': 4,
+    'studio': 5,
   };
 
   final StreamController<AudioPlaybackState> _stateController =
@@ -78,17 +54,14 @@ class NativeAudioBridge {
 
   StreamSubscription<AudioInterruptionEvent>? _interruptionSub;
   StreamSubscription<void>? _becomingNoisySub;
-  StreamSubscription<StreamSoundEvent>? _soundEventSub;
   Timer? _positionPollTimer;
   Timer? _sleepTimer;
-
-  AudioSource? _activeSource;
-  SoundHandle? _activeHandle;
 
   Future<void>? _initFuture;
   Future<void>? _permissionFuture;
   int _playRequestToken = 0;
   bool _initialized = false;
+  bool _juceInitialized = false;
   bool _hasLoadedSource = false;
   bool _isPlaying = false;
   bool _manualStopOrPause = false;
@@ -159,16 +132,14 @@ class NativeAudioBridge {
         await recordCrashReport('[INIT:AUDIO_SESSION]\n$e\n$st');
       }
 
-      // 2. Boot SoLoud Engine with stable high-throughput Android/iOS buffering (no lowLatency underruns)
+      // 2. Boot JUCE 8 Engine (Oboe on Android, CoreAudio on iOS)
       if (!kIsWeb) {
-        await _trace('init:soloud');
+        await _trace('init:juce8');
         try {
-          if (!SoLoud.instance.isInitialized) {
-            await _initSoLoudSafely();
-          }
-          _syncSoLoudFilters();
+          _initJuceSafely();
+          _syncJuceParameters();
         } catch (e, st) {
-          await recordCrashReport('[INIT:SOLOUD]\n$e\n$st');
+          await recordCrashReport('[INIT:JUCE8]\n$e\n$st');
         }
       }
 
@@ -225,7 +196,7 @@ class NativeAudioBridge {
       // 5. Start lightweight 250ms transport position & completion watcher
       _positionPollTimer ??= Timer.periodic(
         const Duration(milliseconds: 250),
-        (_) => _pollSoLoudTransportState(),
+        (_) => _pollJuceTransportState(),
       );
 
       _initialized = true;
@@ -235,20 +206,14 @@ class NativeAudioBridge {
     }
   }
 
-  Future<void> _initSoLoudSafely() async {
-    if (SoLoud.instance.isInitialized) return;
-    try {
-      await SoLoud.instance.init(
-        sampleRate: 48000,
-        bufferSize: 4096,
-        channels: Channels.stereo,
-        lowLatency: false,
-      );
-    } catch (_) {
-      if (!SoLoud.instance.isInitialized) {
-        await SoLoud.instance.init();
-      }
-    }
+  void _initJuceSafely() {
+    if (_juceInitialized) return;
+    final ok = ViorikJuceDsp.instance.init(
+      sampleRate: 48000.0,
+      maxBlockSize: 2048,
+      numChannels: 2,
+    );
+    _juceInitialized = ok;
   }
 
   void _emitTrackCompleted() {
@@ -264,38 +229,26 @@ class NativeAudioBridge {
     );
   }
 
-  void _pollSoLoudTransportState() {
-    if (!_hasLoadedSource || !SoLoud.instance.isInitialized) return;
-    final handle = _activeHandle;
-    if (handle == null) return;
+  void _pollJuceTransportState() {
+    if (kIsWeb || !_hasLoadedSource || !_juceInitialized) return;
 
-    bool valid = false;
-    try {
-      valid = SoLoud.instance.getIsValidVoiceHandle(handle);
-    } catch (_) {
-      valid = false;
-    }
-
-    if (!valid) {
-      if (_isPlaying && !_manualStopOrPause) {
+    if (ViorikJuceDsp.instance.consumeCompleted()) {
+      if (!_manualStopOrPause) {
         _emitTrackCompleted();
       }
       return;
     }
 
-    bool paused = false;
-    int posSec = _lastPositionSeconds;
-    try {
-      paused = SoLoud.instance.getPause(handle);
-      posSec = SoLoud.instance
-          .getPosition(handle)
-          .inSeconds
-          .clamp(0, _lastDurationSeconds);
-    } catch (_) {
-      return;
+    final playingNow = ViorikJuceDsp.instance.getIsPlaying();
+    final detectedDur = ViorikJuceDsp.instance.getDurationSeconds().round();
+    if (detectedDur > 0 && detectedDur != _lastDurationSeconds) {
+      _lastDurationSeconds = detectedDur;
     }
+    final posSec = ViorikJuceDsp.instance
+        .getPositionSeconds()
+        .floor()
+        .clamp(0, _lastDurationSeconds);
 
-    final bool playingNow = !paused;
     if (playingNow != _isPlaying) {
       _isPlaying = playingNow;
       _lastPositionSeconds = posSec;
@@ -316,27 +269,6 @@ class NativeAudioBridge {
         positionSeconds: posSec,
         completed: false,
       );
-    }
-  }
-
-  Future<void> _unloadCurrentSource() async {
-    await _soundEventSub?.cancel();
-    _soundEventSub = null;
-    final handle = _activeHandle;
-    _activeHandle = null;
-    if (handle != null && SoLoud.instance.isInitialized) {
-      try {
-        if (SoLoud.instance.getIsValidVoiceHandle(handle)) {
-          await SoLoud.instance.stop(handle);
-        }
-      } catch (_) {}
-    }
-    final source = _activeSource;
-    _activeSource = null;
-    if (source != null && SoLoud.instance.isInitialized) {
-      try {
-        await SoLoud.instance.disposeSource(source);
-      } catch (_) {}
     }
   }
 
@@ -374,7 +306,9 @@ class NativeAudioBridge {
 
     final rawUri = track.localFilePath ?? '';
     if (rawUri.isEmpty || kIsWeb) {
-      await _unloadCurrentSource();
+      if (!kIsWeb && _juceInitialized) {
+        ViorikJuceDsp.instance.stop();
+      }
       _isPlaying = false;
       _emitAndSyncSystemState(
         positionSeconds: 0,
@@ -395,65 +329,44 @@ class NativeAudioBridge {
       final playablePath = await _resolvePlayableFilePath(rawUri);
       if (requestToken != _playRequestToken) return;
 
-      if (!SoLoud.instance.isInitialized) {
-        await _trace('playTrack:soloudInit');
-        await _initSoLoudSafely();
+      if (!_juceInitialized) {
+        await _trace('playTrack:juceInit');
+        _initJuceSafely();
       }
       if (requestToken != _playRequestToken) return;
 
-      await _trace('playTrack:unloadOld');
-      await _unloadCurrentSource();
-      if (requestToken != _playRequestToken) return;
+      if (!_juceInitialized) {
+        throw StateError(
+          'JUCE 8 engine unavailable (${ViorikJuceDsp.instance.engineVersion})',
+        );
+      }
+
+      await _trace('playTrack:syncFilters');
+      _syncJuceParameters();
 
       final dotIdx = playablePath.lastIndexOf('.');
       final extTag = (dotIdx >= 0 && dotIdx < playablePath.length - 1)
           ? playablePath.substring(dotIdx + 1).toLowerCase()
           : 'unknown';
-      final useMemoryDecode =
-          extTag == 'm4a' || extTag == 'aac' || extTag == 'mp4';
-      await _trace('playTrack:loadFile:$extTag');
-      final loadedSource = await SoLoud.instance.loadFile(
+      await _trace('playTrack:juceLoad:$extTag');
+
+      final loaded = ViorikJuceDsp.instance.loadAndPlay(
         playablePath,
-        mode: useMemoryDecode ? LoadMode.memory : LoadMode.disk,
+        startPositionSeconds: 0.0,
       );
-      if (requestToken != _playRequestToken) {
-        try {
-          await SoLoud.instance.disposeSource(loadedSource);
-        } catch (_) {}
-        return;
+      if (requestToken != _playRequestToken) return;
+
+      if (!loaded) {
+        throw StateError('JUCE 8 failed to open audio source: $playablePath');
       }
 
-      _activeSource = loadedSource;
-      final detectedDurationSec = SoLoud.instance.getLength(loadedSource).inSeconds;
+      final detectedDurationSec = ViorikJuceDsp.instance.getDurationSeconds().round();
       if (detectedDurationSec > 0) {
         _lastDurationSeconds = detectedDurationSec;
       }
 
-      await _trace('playTrack:syncFilters');
-      _syncSoLoudFilters();
-
-      await _trace('playTrack:play');
-      final handle = SoLoud.instance.play(
-        loadedSource,
-        volume: 1.0,
-        paused: false,
-      );
-      try {
-        SoLoud.instance.setRelativePlaySpeed(handle, _effectiveSpeed);
-      } catch (_) {}
-
-      _activeHandle = handle;
       _hasLoadedSource = true;
       _manualStopOrPause = false;
-
-      _soundEventSub = loadedSource.soundEvents.listen((event) {
-        if (requestToken != _playRequestToken) return;
-        if (event.event == SoundEventType.handleIsNoMoreValid &&
-            event.handle == _activeHandle &&
-            !_manualStopOrPause) {
-          _emitTrackCompleted();
-        }
-      });
 
       await _trace('playTrack:mediaItem');
       _audioHandler?.updateCurrentMediaItem(
@@ -485,53 +398,27 @@ class NativeAudioBridge {
 
   Future<void> play() async {
     await init();
-    if (_hasLoadedSource && SoLoud.instance.isInitialized) {
+    if (_hasLoadedSource && _juceInitialized) {
       try {
         final session = await AudioSession.instance;
         await session.setActive(true);
       } catch (_) {}
 
-      final handle = _activeHandle;
-      if (handle != null && SoLoud.instance.getIsValidVoiceHandle(handle)) {
-        if (_completionEmittedForTrack) {
-          SoLoud.instance.seek(handle, Duration.zero);
-          _lastPositionSeconds = 0;
-        }
-        _completionEmittedForTrack = false;
-        _manualStopOrPause = false;
-        _syncSoLoudFilters();
-        SoLoud.instance.setRelativePlaySpeed(handle, _effectiveSpeed);
-        SoLoud.instance.setPause(handle, false);
-        _isPlaying = true;
-        _emitAndSyncSystemState(
-          positionSeconds: _lastPositionSeconds,
-          completed: false,
-          forceSystemSync: true,
-        );
-        return;
-      }
-
-      final source = _activeSource;
-      if (source != null) {
-        _completionEmittedForTrack = false;
-        _manualStopOrPause = false;
-        _syncSoLoudFilters();
-        final newHandle = SoLoud.instance.play(
-          source,
-          volume: 1.0,
-          paused: false,
-        );
-        SoLoud.instance.setRelativePlaySpeed(newHandle, _effectiveSpeed);
-        _activeHandle = newHandle;
+      if (_completionEmittedForTrack) {
+        ViorikJuceDsp.instance.seek(0.0);
         _lastPositionSeconds = 0;
-        _isPlaying = true;
-        _emitAndSyncSystemState(
-          positionSeconds: 0,
-          completed: false,
-          forceSystemSync: true,
-        );
-        return;
       }
+      _completionEmittedForTrack = false;
+      _manualStopOrPause = false;
+      _syncJuceParameters();
+      ViorikJuceDsp.instance.play();
+      _isPlaying = true;
+      _emitAndSyncSystemState(
+        positionSeconds: _lastPositionSeconds,
+        completed: false,
+        forceSystemSync: true,
+      );
+      return;
     }
 
     if (_currentTrack != null) {
@@ -541,13 +428,8 @@ class NativeAudioBridge {
 
   Future<void> pause() async {
     _manualStopOrPause = true;
-    final handle = _activeHandle;
-    if (handle != null && SoLoud.instance.isInitialized) {
-      try {
-        if (SoLoud.instance.getIsValidVoiceHandle(handle)) {
-          SoLoud.instance.setPause(handle, true);
-        }
-      } catch (_) {}
+    if (!kIsWeb && _juceInitialized) {
+      ViorikJuceDsp.instance.pause();
     }
     _isPlaying = false;
     _emitAndSyncSystemState(
@@ -561,7 +443,9 @@ class NativeAudioBridge {
     _playRequestToken++;
     _manualStopOrPause = true;
     _hasLoadedSource = false;
-    await _unloadCurrentSource();
+    if (!kIsWeb && _juceInitialized) {
+      ViorikJuceDsp.instance.stop();
+    }
     _isPlaying = false;
     _lastPositionSeconds = 0;
     _lastUiEmitPosSeconds = -1;
@@ -587,22 +471,8 @@ class NativeAudioBridge {
     _lastPositionSeconds = clamped;
     _lastUiEmitPosSeconds = clamped;
 
-    if (_hasLoadedSource && SoLoud.instance.isInitialized) {
-      final handle = _activeHandle;
-      try {
-        if (handle != null && SoLoud.instance.getIsValidVoiceHandle(handle)) {
-          SoLoud.instance.seek(handle, Duration(seconds: clamped));
-        } else if (_activeSource != null) {
-          final newHandle = SoLoud.instance.play(
-            _activeSource!,
-            volume: 1.0,
-            paused: !_isPlaying,
-          );
-          SoLoud.instance.setRelativePlaySpeed(newHandle, _effectiveSpeed);
-          SoLoud.instance.seek(newHandle, Duration(seconds: clamped));
-          _activeHandle = newHandle;
-        }
-      } catch (_) {}
+    if (!kIsWeb && _hasLoadedSource && _juceInitialized) {
+      ViorikJuceDsp.instance.seek(clamped.toDouble());
     }
 
     _emitAndSyncSystemState(
@@ -616,7 +486,7 @@ class NativeAudioBridge {
     _currentSpeed = speed.clamp(0.50, 1.50);
     _currentQuality = quality == '432Hz' ? '432Hz' : '440Hz';
     await init();
-    _syncSoLoudFilters();
+    _syncJuceParameters();
     _emitAndSyncSystemState(
       positionSeconds: _lastPositionSeconds,
       completed: false,
@@ -627,7 +497,7 @@ class NativeAudioBridge {
     _currentPreset = preset.toLowerCase();
     _currentReverbMultiplier = reverbMultiplier.clamp(0.0, 2.0);
     await init();
-    _syncSoLoudFilters();
+    _syncJuceParameters();
   }
 
   Future<void> setManualEqualizer(List<double> bandsDb) async {
@@ -636,93 +506,26 @@ class NativeAudioBridge {
       (i) => i < bandsDb.length ? bandsDb[i].clamp(-12.0, 12.0) : 0.0,
     );
     await init();
-    _syncSoLoudFilters();
+    _syncJuceParameters();
   }
 
   double get _tuningFactor => _currentQuality == '432Hz' ? (432.0 / 440.0) : 1.0;
 
   double get _effectiveSpeed => (_currentSpeed * _tuningFactor).clamp(0.45, 1.55);
 
-  void _syncSoLoudFilters() {
-    if (kIsWeb || !SoLoud.instance.isInitialized) return;
+  void _syncJuceParameters() {
+    if (kIsWeb || !_juceInitialized) return;
     try {
-      final filters = SoLoud.instance.filters;
-      final eq = filters.parametricEqFilter;
-      final reverb = filters.freeverbFilter;
-      final limiter = filters.limiterFilter;
-
-      // 1. 9-Band Graphic Equalizer (pure bypass when all bands are flat 0 dB)
-      double maxBoostDb = 0.0;
-      bool anyEqActive = false;
-      for (final db in _manualEqBands) {
-        if (db.abs() > 0.05) anyEqActive = true;
-        if (db > maxBoostDb) maxBoostDb = db;
-      }
-
-      final preset = _environmentPresets[_currentPreset] ?? _environmentPresets['normal']!;
-      final double rawWet = _currentPreset == 'normal'
-          ? (_currentReverbMultiplier > 1.0
-              ? ((_currentReverbMultiplier - 1.0) * 0.25).clamp(0.0, 0.42)
-              : 0.0)
-          : (preset.baseWet * _currentReverbMultiplier).clamp(0.0, 0.48);
-      final bool reverbActive = rawWet > 0.002;
-      final bool needLimiter = (anyEqActive && maxBoostDb > 0.05) || reverbActive;
-
-      // 1. Anti-clipping protection limiter (activated first so EQ/Reverb sit upstream of it)
-      if (needLimiter) {
-        if (!limiter.isActive) {
-          limiter.activate();
-        }
-        limiter.threshold.value = -1.0;
-        limiter.outputCeiling.value = -0.5;
-        limiter.releaseTime.value = 120.0;
-        limiter.wet.value = 1.0;
-      } else if (limiter.isActive) {
-        limiter.deactivate();
-      }
-
-      // 2. 9-Band Graphic Equalizer (2048 STFT window + smooth Q=0.85 to prevent metallic ringing)
-      if (anyEqActive) {
-        if (!eq.isActive) {
-          final limIdx = limiter.index;
-          eq.activate(index: limIdx >= 0 ? limIdx : null);
-          eq.numBands.value = 9.0;
-          eq.stftWindowSize.value = 2048.0;
-          eq.wet.value = 1.0;
-        }
-        for (int i = 0; i < 9; i++) {
-          final db = _manualEqBands[i].clamp(-12.0, 12.0);
-          final gainLin = math.pow(10.0, db / 20.0).toDouble().clamp(0.0, 4.0);
-          eq.bandFreq(i).value = _eqBandHz[i];
-          eq.bandQ(i).value = 0.85;
-          eq.bandGain(i).value = gainLin;
-        }
-      } else if (eq.isActive) {
-        eq.deactivate();
-      }
-
-      // 3. Environment Presets + Reverb Multiplier (Freeverb)
-      if (reverbActive) {
-        if (!reverb.isActive) {
-          final limIdx = limiter.index;
-          reverb.activate(index: limIdx >= 0 ? limIdx : null);
-        }
-        reverb.freeze.value = 0.0;
-        reverb.roomSize.value = preset.roomSize;
-        reverb.damp.value = preset.damp;
-        reverb.width.value = preset.width;
-        reverb.wet.value = rawWet;
-      } else if (reverb.isActive) {
-        reverb.deactivate();
-      }
-
-      // 4. Live Speed + 432Hz/440Hz Frequency Tuning
-      final handle = _activeHandle;
-      if (handle != null && SoLoud.instance.getIsValidVoiceHandle(handle)) {
-        SoLoud.instance.setRelativePlaySpeed(handle, _effectiveSpeed);
-      }
+      final presetId = _presetIds[_currentPreset] ?? 0;
+      ViorikJuceDsp.instance.syncParameters(
+        presetId: presetId,
+        speedRate: _currentSpeed,
+        tuningFactor: _tuningFactor,
+        reverbMultiplier: _currentReverbMultiplier,
+        userBandsDb: _manualEqBands,
+      );
     } catch (e, st) {
-      unawaited(recordCrashReport('[SYNC_FILTERS_ERROR]\n$e\n$st'));
+      unawaited(recordCrashReport('[SYNC_JUCE_PARAMS_ERROR]\n$e\n$st'));
     }
   }
 
@@ -927,11 +730,9 @@ class NativeAudioBridge {
     _positionPollTimer?.cancel();
     _interruptionSub?.cancel();
     _becomingNoisySub?.cancel();
-    _soundEventSub?.cancel();
-    if (!kIsWeb && SoLoud.instance.isInitialized) {
-      try {
-        SoLoud.instance.deinit();
-      } catch (_) {}
+    if (!kIsWeb && _juceInitialized) {
+      ViorikJuceDsp.instance.dispose();
+      _juceInitialized = false;
     }
     if (!_stateController.isClosed) {
       _stateController.close();

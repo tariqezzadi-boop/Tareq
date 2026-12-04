@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -59,7 +60,7 @@ class MiniPlayerWidget extends StatefulWidget {
   final double topInset;
   final double bottomInset;
   final VoidCallback onPlayPause;
-  final VoidCallback onTap;
+  final ValueChanged<Offset> onTap;
 
   const MiniPlayerWidget({
     super.key,
@@ -80,7 +81,7 @@ class MiniPlayerWidget extends StatefulWidget {
 }
 
 class _MiniPlayerWidgetState extends State<MiniPlayerWidget>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   double _orbSize = 64.0;
   double _coreSize = 50.0;
   double get _orbRadius => _orbSize / 2.0;
@@ -92,6 +93,9 @@ class _MiniPlayerWidgetState extends State<MiniPlayerWidget>
 
   late final ValueNotifier<_DropletState?> _dropletNotifier;
   late final Ticker _ticker;
+  late final AnimationController _orbRippleCtrl;
+  Timer? _singleTapTimer;
+  DateTime _lastOrbTapAt = DateTime.fromMillisecondsSinceEpoch(0);
   Duration _lastTickElapsed = Duration.zero;
   int _activeDragSlot = -1;
   Offset _dragAccumDelta = Offset.zero;
@@ -101,6 +105,10 @@ class _MiniPlayerWidgetState extends State<MiniPlayerWidget>
     super.initState();
     _dropletNotifier = ValueNotifier<_DropletState?>(null);
     _ticker = createTicker(_onTick);
+    _orbRippleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
   }
 
   @override
@@ -118,9 +126,47 @@ class _MiniPlayerWidgetState extends State<MiniPlayerWidget>
 
   @override
   void dispose() {
+    _singleTapTimer?.cancel();
     _ticker.dispose();
+    _orbRippleCtrl.dispose();
     _dropletNotifier.dispose();
     super.dispose();
+  }
+
+  void _handleOrbTap() {
+    final now = DateTime.now();
+    _orbRippleCtrl.forward(from: 0.0);
+    if (now.difference(_lastOrbTapAt).inMilliseconds <= 280) {
+      _singleTapTimer?.cancel();
+      _singleTapTimer = null;
+      _lastOrbTapAt = DateTime.fromMillisecondsSinceEpoch(0);
+      widget.onTap(_currentOrbGlobalCenter());
+      return;
+    }
+    _lastOrbTapAt = now;
+    _singleTapTimer?.cancel();
+    _singleTapTimer = Timer(const Duration(milliseconds: 250), () {
+      _singleTapTimer = null;
+      if (mounted) {
+        widget.onPlayPause();
+      }
+    });
+  }
+
+  Offset _currentOrbGlobalCenter() {
+    final current = _dropletNotifier.value;
+    final defaultOffset = _clampSafeOffset(
+      Offset(_arenaWidth - _orbSize - 8.0, _arenaHeight - _orbSize - 8.0),
+    );
+    final arenaLocalCenter = Offset(
+      (current?.x ?? defaultOffset.dx) + _orbRadius,
+      (current?.y ?? defaultOffset.dy) + _orbRadius,
+    );
+    final box = context.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      return box.localToGlobal(arenaLocalCenter);
+    }
+    return Offset(_arenaLeft + arenaLocalCenter.dx, _arenaTop + arenaLocalCenter.dy);
   }
 
   _PortalChord _computeChord(
@@ -501,28 +547,31 @@ class _MiniPlayerWidgetState extends State<MiniPlayerWidget>
               ),
             ),
 
-            // Subtle Expand Trigger to Full Player
-            Positioned(
-              top: -2,
-              right: -2,
-              child: GestureDetector(
-                onTap: widget.onTap,
-                child: Container(
-                  width: (_orbSize * 0.3125).clamp(18.0, 24.0),
-                  height: (_orbSize * 0.3125).clamp(18.0, 24.0),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppTheme.primaryPurple.withOpacity(0.6),
-                      width: 1.2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.keyboard_arrow_up_rounded,
-                    color: colors.textPrimary,
-                    size: (_orbSize * 0.22).clamp(12.0, 16.0),
-                  ),
+            // Purple water-wave pulse ring when tapping the droplet orb
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _orbRippleCtrl,
+                  builder: (context, _) {
+                    if (!_orbRippleCtrl.isAnimating) {
+                      return const SizedBox.shrink();
+                    }
+                    final t = Curves.easeOutCubic.transform(_orbRippleCtrl.value);
+                    final fade = (1.0 - t).clamp(0.0, 1.0);
+                    final scale = 1.0 + 0.55 * t;
+                    return Transform.scale(
+                      scale: scale,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppTheme.primaryPurple.withOpacity(0.75 * fade),
+                            width: 2.0,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -677,9 +726,13 @@ class _MiniPlayerWidgetState extends State<MiniPlayerWidget>
                             ),
                           );
                         },
-                        onTap: widget.onPlayPause,
-                      onDoubleTap: widget.onTap,
-                      onLongPress: widget.onTap,
+                        onTap: _handleOrbTap,
+                      onLongPress: () {
+                        _singleTapTimer?.cancel();
+                        _singleTapTimer = null;
+                        _orbRippleCtrl.forward(from: 0.0);
+                        widget.onTap(_currentOrbGlobalCenter());
+                      },
                       child: Transform(
                         alignment: Alignment.center,
                         transform: deformMatrix,

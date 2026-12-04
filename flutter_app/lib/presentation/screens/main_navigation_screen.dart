@@ -14,6 +14,7 @@ import '../../data/datasources/local_music_datasource.dart';
 import '../../data/repositories/music_repository_impl.dart';
 import '../widgets/bottom_dock.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/water_droplet_route.dart';
 import 'full_player_screen.dart';
 import 'home_screen.dart';
 import 'playlists_screen.dart';
@@ -84,6 +85,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   // 3 = Settings           [Right]
   int _currentTabIndex = 1;
   bool _isSettingsInSubPage = false;
+  bool _isFullPlayerRouteOpen = false;
   late final PageController _pageController;
 
   final GlobalKey<HomeScreenState> _homeKey = GlobalKey<HomeScreenState>();
@@ -665,10 +667,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     await _persistPlaybackSession(force: true);
   }
 
-  Future<void> _onSelectTrack(TrackEntity track) async {
+  Future<void> _onSelectTrack(TrackEntity track, [Offset? tapOrigin]) async {
     final isSameFromHome = _currentTrack?.id == track.id && _activePlaylistId == null;
     if (isSameFromHome && _isPlaying) {
-      _onOpenFullPlayer();
+      _onOpenFullPlayer(origin: tapOrigin);
       return;
     }
     if (isSameFromHome && !_isPlaying) {
@@ -868,65 +870,70 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     _playSelectedTrack(queue[prevIndex], playlistId: _activePlaylistId);
   }
 
-  void _onOpenFullPlayer() {
-    if (_currentTrack == null) return;
+  void _onOpenFullPlayer({Offset? origin}) {
+    if (_currentTrack == null || _isFullPlayerRouteOpen) return;
+    _isFullPlayerRouteOpen = true;
     _currentTrackNotifier.value = _currentTrack;
     _isPlayingNotifier.value = _isPlaying;
     _isShuffleNotifier.value = _isShuffle;
     _repeatModeNotifier.value = _repeatMode;
     _likedTrackIdsNotifier.value = Set<String>.from(_likedTrackIds);
 
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => FullPlayerScreen(
-          trackListenable: _currentTrackNotifier,
-          isPlayingListenable: _isPlayingNotifier,
-          currentTimeListenable: _currentTimeNotifier,
-          durationListenable: _durationNotifier,
-          isShuffleListenable: _isShuffleNotifier,
-          repeatModeListenable: _repeatModeNotifier,
-          likedTrackIdsListenable: _likedTrackIdsNotifier,
-          onPlayPause: _onPlayPause,
-          onNext: _onNext,
-          onPrevious: _onPrevious,
-          onSeek: (sec) {
-            _currentTimeNotifier.value = sec;
-            NativeAudioBridge.instance.seekTo(sec);
-            _persistPlaybackSession(force: true);
-          },
-          onToggleShuffle: () {
-            setState(() => _isShuffle = !_isShuffle);
-            _isShuffleNotifier.value = _isShuffle;
-            _persistPlaybackSession(force: true);
-          },
-          onToggleRepeat: () {
-            setState(() {
-              _repeatMode = _repeatMode == 'off'
-                  ? 'all'
-                  : _repeatMode == 'all'
-                      ? 'one'
-                      : 'off';
-            });
-            _repeatModeNotifier.value = _repeatMode;
-            _persistPlaybackSession(force: true);
-          },
-          onToggleLike: () {
-            final activeTrack = _currentTrack;
-            if (activeTrack == null) return;
-            setState(() {
-              if (_likedTrackIds.contains(activeTrack.id)) {
-                _likedTrackIds.remove(activeTrack.id);
-              } else {
-                _likedTrackIds.add(activeTrack.id);
-              }
-            });
-            _likedTrackIdsNotifier.value = Set<String>.from(_likedTrackIds);
-            _dataSource.saveLikedTrackIds(_likedTrackIds);
-          },
-        ),
-      ),
-    );
+    Navigator.of(context)
+        .push<void>(
+          WaterDropletRevealRoute<void>(
+            originGlobalOffset: origin,
+            builder: (_) => FullPlayerScreen(
+              trackListenable: _currentTrackNotifier,
+              isPlayingListenable: _isPlayingNotifier,
+              currentTimeListenable: _currentTimeNotifier,
+              durationListenable: _durationNotifier,
+              isShuffleListenable: _isShuffleNotifier,
+              repeatModeListenable: _repeatModeNotifier,
+              likedTrackIdsListenable: _likedTrackIdsNotifier,
+              onPlayPause: _onPlayPause,
+              onNext: _onNext,
+              onPrevious: _onPrevious,
+              onSeek: (sec) {
+                _currentTimeNotifier.value = sec;
+                NativeAudioBridge.instance.seekTo(sec);
+                _persistPlaybackSession(force: true);
+              },
+              onToggleShuffle: () {
+                setState(() => _isShuffle = !_isShuffle);
+                _isShuffleNotifier.value = _isShuffle;
+                _persistPlaybackSession(force: true);
+              },
+              onToggleRepeat: () {
+                setState(() {
+                  _repeatMode = _repeatMode == 'off'
+                      ? 'all'
+                      : _repeatMode == 'all'
+                          ? 'one'
+                          : 'off';
+                });
+                _repeatModeNotifier.value = _repeatMode;
+                _persistPlaybackSession(force: true);
+              },
+              onToggleLike: () {
+                final activeTrack = _currentTrack;
+                if (activeTrack == null) return;
+                setState(() {
+                  if (_likedTrackIds.contains(activeTrack.id)) {
+                    _likedTrackIds.remove(activeTrack.id);
+                  } else {
+                    _likedTrackIds.add(activeTrack.id);
+                  }
+                });
+                _likedTrackIdsNotifier.value = Set<String>.from(_likedTrackIds);
+                _dataSource.saveLikedTrackIds(_likedTrackIds);
+              },
+            ),
+          ),
+        )
+        .whenComplete(() {
+      _isFullPlayerRouteOpen = false;
+    });
   }
 
   Future<StoreBillingResult> _onSubscribe() {
@@ -1036,7 +1043,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                           onToggleTrackInPlaylist: _onToggleTrackInPlaylist,
                           onCreatePlaylist: _onCreatePlaylist,
                           onPlayPause: _onPlayPause,
-                          onOpenFullPlayer: _onOpenFullPlayer,
+                          onOpenFullPlayer: (origin) => _onOpenFullPlayer(origin: origin),
                           onOpenSubscriptions: () => _onTabTapped(0),
                         ),
                       ),
@@ -1084,7 +1091,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                     topInset: mediaPadding.top,
                     bottomInset: mediaPadding.bottom,
                     onPlayPause: _onPlayPause,
-                    onTap: _onOpenFullPlayer,
+                    onTap: (origin) => _onOpenFullPlayer(origin: origin),
                   ),
               ],
             );

@@ -31,20 +31,22 @@ import java.util.concurrent.Executors
 
 /**
  * Extends FlutterFragmentActivity and delegates provideFlutterEngine to AudioServicePlugin
- * so audio_service, permission_handler, file_picker, and SoLoud 5.5.0 share one clean engine
+ * so audio_service, permission_handler, file_picker, and JUCE 8 share one clean engine
  * without Activity/Fragment cast issues on Android 14/15 & Samsung One UI.
  */
 class MainActivity : FlutterFragmentActivity() {
+
+    private external fun nativeInitialiseJuce(appContext: Context)
 
     companion object {
         private const val METHOD_CHANNEL = "com.viorik.app/audio_engine"
         private const val EVENT_CHANNEL = "com.viorik.app/audio_events"
         private const val PERMISSION_REQUEST_CODE = 1001
 
-        private val SOLOUD_DIRECT_EXTS = setOf(
-            "mp3", "wav", "flac", "ogg", "oga", "opus", "m4a", "aac", "mp4", "aiff", "aif"
+        private val DIRECT_AUDIO_EXTS = setOf(
+            "mp3", "wav", "flac", "ogg", "oga", "aiff", "aif"
         )
-        private val TRANSCODE_TO_WAV_EXTS = setOf("3gp", "amr", "webm")
+        private val TRANSCODE_TO_WAV_EXTS = setOf("3gp", "amr", "webm", "m4a", "aac", "mp4", "opus")
 
         private val NON_MUSIC_PATH_KEYWORDS = listOf(
             "whatsapp",
@@ -197,6 +199,8 @@ class MainActivity : FlutterFragmentActivity() {
         return AudioServicePlugin.getFlutterEngine(context)
     }
 
+    override fun shouldDestroyEngineWithHost(): Boolean = false
+
     private fun <T> executeIo(
         result: MethodChannel.Result,
         fallback: T,
@@ -227,6 +231,12 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installCrashHandler()
+        try {
+            System.loadLibrary("viorik_juce_dsp")
+            nativeInitialiseJuce(applicationContext)
+        } catch (t: Throwable) {
+            appendCrashReport("[JUCE_JNI_INIT_ERROR]\n${t.javaClass.name}: ${t.message}")
+        }
         super.onCreate(savedInstanceState)
     }
 
@@ -328,9 +338,9 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     /**
-     * Ensures SoLoud receives a directly readable local file path:
-     * MP3/WAV/FLAC/OGG/OPUS/M4A/AAC/MP4 files with POSIX permissions pass straight through,
-     * while scoped `content://` URIs are streamed into cacheDir on a background thread.
+     * Ensures JUCE 8 receives a directly readable local file path:
+     * MP3/WAV/FLAC/OGG/AIFF files with POSIX permissions pass straight through,
+     * while M4A/AAC/MP4/OPUS/3GP/AMR/WEBM and scoped `content://` URIs decode/stream into cacheDir.
      */
     private fun resolvePlayableFile(rawUri: String): String {
         val clean = rawUri.trim()
@@ -340,7 +350,7 @@ class MainActivity : FlutterFragmentActivity() {
             val f = File(clean)
             if (f.exists() && f.canRead()) {
                 val ext = f.extension.lowercase()
-                if (SOLOUD_DIRECT_EXTS.contains(ext) || ext.isEmpty()) {
+                if (DIRECT_AUDIO_EXTS.contains(ext) || ext.isEmpty()) {
                     return f.absolutePath
                 }
                 if (TRANSCODE_TO_WAV_EXTS.contains(ext)) {
@@ -375,10 +385,7 @@ class MainActivity : FlutterFragmentActivity() {
             mime.contains("mpeg") || mime.contains("mp3") -> "mp3"
             mime.contains("flac") -> "flac"
             mime.contains("wav") -> "wav"
-            mime.contains("opus") -> "opus"
             mime.contains("ogg") -> "ogg"
-            mime.contains("mp4") || mime.contains("m4a") -> "m4a"
-            mime.contains("aac") -> "aac"
             else -> null
         }
 

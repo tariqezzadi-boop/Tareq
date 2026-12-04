@@ -1,5 +1,5 @@
 name: viorik
-description: "Viorik — Flutter + SoLoud 5.5.0 Cross-Platform Audio Engine (Android & iOS)"
+description: "Viorik — Flutter + JUCE 8 (8.0.17) Cross-Platform Audio Engine (Android & iOS)"
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -17,7 +17,8 @@ dependencies:
   shared_preferences: ^2.5.6
   in_app_purchase: ^3.3.1
   url_launcher: ^6.3.3
-  flutter_soloud: ^5.5.0
+  viorik_juce_dsp:
+    path: packages/viorik_juce_dsp
 
 dev_dependencies:
   flutter_test:

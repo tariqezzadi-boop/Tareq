@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Viorik",
+  "description": "High-precision cross-platform music player powered by Flutter & JUCE 8 DSP.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

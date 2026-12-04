@@ -3,16 +3,6 @@ def PLUGIN_NAME = "viorik_juce_dsp"
 group "com.viorik.juce"
 version "1.0.0"
 
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath "com.android.tools.build:gradle:8.7.0"
-    }
-}
-
 rootProject.allprojects {
     repositories {
         google()

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/entities/track_entity.dart';
+import '../widgets/water_droplet_route.dart';
 
 class PlaylistModel {
   final String id;
@@ -53,7 +54,7 @@ class PlaylistsScreen extends StatefulWidget {
   final void Function(String playlistId, String trackId) onToggleTrackInPlaylist;
   final void Function(String title) onCreatePlaylist;
   final VoidCallback onPlayPause;
-  final VoidCallback onOpenFullPlayer;
+  final ValueChanged<Offset> onOpenFullPlayer;
   final VoidCallback onOpenSubscriptions;
 
   const PlaylistsScreen({
@@ -477,17 +478,19 @@ class PlaylistsScreenState extends State<PlaylistsScreen> with AutomaticKeepAliv
                       ? Border.all(color: AppTheme.primaryPurple)
                       : null,
                 ),
-                child: ListTile(
-                  onTap: () {
+                child: WaterRippleSurface(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: (tapOrigin) {
                     if (isCurrent && widget.isPlaying) {
-                      widget.onOpenFullPlayer();
+                      widget.onOpenFullPlayer(tapOrigin);
                     } else if (isCurrent) {
                       widget.onPlayPause();
                     } else {
                       widget.onSelectTrackFromPlaylist(track, playlist.id);
                     }
                   },
-                  leading: Container(
+                  child: ListTile(
+                    leading: Container(
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
@@ -510,13 +513,14 @@ class PlaylistsScreenState extends State<PlaylistsScreen> with AutomaticKeepAliv
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: isCurrent
-                      ? Icon(
-                          widget.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                          color: colors.accent,
-                          size: 22,
-                        )
-                      : null,
+                    trailing: isCurrent
+                        ? Icon(
+                            widget.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                            color: colors.accent,
+                            size: 22,
+                          )
+                        : null,
+                  ),
                 ),
               );
             }),

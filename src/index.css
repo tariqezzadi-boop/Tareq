@@ -1,1 +1,144 @@
 @import "tailwindcss";
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mf-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+.mf-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #a855f7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(124, 58, 237, 0.55);
+  cursor: pointer;
+}
+.mf-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #a855f7;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 6px rgba(124, 58, 237, 0.55);
+  cursor: pointer;
+}
+
+@keyframes viorik-ripple-anim {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes viorik-drop-in-anim {
+  0% {
+    transform: translateY(-16px) scale(0.84);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes viorik-sheen-anim {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(360%) skewX(-20deg);
+  }
+}
+
+@keyframes viorik-wave-bar-anim {
+  0%,
+  100% {
+    transform: scaleY(0.42);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes viorik-tap-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.15);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(3.4);
+    opacity: 0;
+  }
+}
+
+.viorik-ripple {
+  animation: viorik-ripple-anim 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.viorik-drop-in {
+  animation: viorik-drop-in-anim 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.viorik-sheen {
+  animation: viorik-sheen-anim 1.6s ease-in-out 240ms infinite;
+}
+
+.viorik-wave-bar {
+  animation: viorik-wave-bar-anim 900ms ease-in-out infinite;
+  transform-origin: center;
+}
+
+.viorik-tap-wave {
+  animation: viorik-tap-ripple 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes viorik-ink-plume-1 {
+  0%,
+  100% {
+    transform: translate3d(-10%, -8%, 0) rotate(-26deg) skewX(18deg) scale(1.05, 0.74);
+  }
+  50% {
+    transform: translate3d(14%, 12%, 0) rotate(-10deg) skewX(-12deg) scale(1.18, 0.86);
+  }
+}
+
+@keyframes viorik-ink-plume-2 {
+  0%,
+  100% {
+    transform: translate3d(12%, 8%, 0) rotate(32deg) skewX(-18deg) scale(1.10, 0.74);
+  }
+  50% {
+    transform: translate3d(-12%, -10%, 0) rotate(14deg) skewX(14deg) scale(1.20, 0.84);
+  }
+}
+
+.viorik-ink-plume-1 {
+  animation: viorik-ink-plume-1 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.viorik-ink-plume-2 {
+  animation: viorik-ink-plume-2 16s ease-in-out infinite;
+  will-change: transform;
+}
+

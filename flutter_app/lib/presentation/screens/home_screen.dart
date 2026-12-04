@@ -3,6 +3,7 @@ import '../../core/responsive/device_adaptation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/entities/track_entity.dart';
 import '../../domain/usecases/filter_tracks_usecase.dart';
+import '../widgets/water_droplet_route.dart';
 
 class HomeScreen extends StatefulWidget {
   final List<TrackEntity> tracks;
@@ -11,7 +12,7 @@ class HomeScreen extends StatefulWidget {
   final bool isPlaying;
   final bool isVip;
   final bool isArabic;
-  final ValueChanged<TrackEntity> onSelectTrack;
+  final void Function(TrackEntity track, [Offset? tapOrigin]) onSelectTrack;
   final VoidCallback onOpenSubscriptions;
   final VoidCallback? onImportFiles;
   final bool hasMoreTracks;
@@ -245,14 +246,16 @@ class HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMix
                   borderRadius: BorderRadius.circular(16),
                   border: isHighlighted ? Border.all(color: AppTheme.primaryPurple) : null,
                 ),
-                child: ListTile(
-                  onTap: () {
-                    widget.onSelectTrack(track);
+                child: WaterRippleSurface(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: (tapOrigin) {
+                    widget.onSelectTrack(track, tapOrigin);
                     if (_isSearchOpen) {
                       _closeSearch();
                     }
                   },
-                  leading: Container(
+                  child: ListTile(
+                    leading: Container(
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
@@ -275,9 +278,10 @@ class HomeScreenState extends State<HomeScreen> with AutomaticKeepAliveClientMix
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: isHighlighted && widget.isPlaying
-                      ? Icon(Icons.music_note, color: colors.accent, size: 18)
-                      : null,
+                    trailing: isHighlighted && widget.isPlaying
+                        ? Icon(Icons.music_note, color: colors.accent, size: 18)
+                        : null,
+                  ),
                 ),
               ),
             );

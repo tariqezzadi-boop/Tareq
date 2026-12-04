@@ -20,7 +20,6 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
   ExternalLink,
   FileText,
   Heart,
@@ -209,6 +208,8 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
   const [hasActivatedTrack, setHasActivatedTrack] = useState(false);
   const [splashPhase, setSplashPhase] = useState<'visible' | 'fading' | 'hidden'>('visible');
   const splashTimersRef = useRef<number[]>([]);
+  const orbTapTimerRef = useRef<number | null>(null);
+  const lastOrbTapAtRef = useRef(0);
 
   const triggerSplashSequence = (durationMs = 1550) => {
     for (const id of splashTimersRef.current) {
@@ -227,6 +228,10 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
     return () => {
       for (const id of splashTimersRef.current) {
         window.clearTimeout(id);
+      }
+      if (orbTapTimerRef.current !== null) {
+        window.clearTimeout(orbTapTimerRef.current);
+        orbTapTimerRef.current = null;
       }
     };
   }, []);
@@ -319,9 +324,30 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
   const fullPlayerDragRef = useRef<{
     active: boolean;
     pointerId: number;
+    startX: number;
     startY: number;
+    lastY: number;
+    lastTime: number;
+    vy: number;
+    verticalLocked: boolean;
   } | null>(null);
-  const [fullPlayerOffsetY, setFullPlayerOffsetY] = useState(0);
+  const fullPlayerRafRef = useRef<number | null>(null);
+  const fullPlayerProgressRef = useRef(0);
+  const fullPlayerBackdropRef = useRef<HTMLDivElement | null>(null);
+  const fullPlayerModalRef = useRef<HTMLDivElement | null>(null);
+  const fullPlayerRimSvgRef = useRef<SVGSVGElement | null>(null);
+  const fullPlayerRimGlowRef = useRef<SVGCircleElement | null>(null);
+  const fullPlayerRimCoreRef = useRef<SVGCircleElement | null>(null);
+  const fullPlayerRimWaveRef = useRef<SVGCircleElement | null>(null);
+  const fullPlayerOriginRef = useRef<{ x: number; y: number }>({ x: 316, y: 596 });
+  const [isFullPlayerDragging, setIsFullPlayerDragging] = useState(false);
+  const [fullPlayerOrigin, setFullPlayerOrigin] = useState<{ x: number; y: number } | null>(null);
+  const [trackTapRipple, setTrackTapRipple] = useState<{
+    key: number;
+    trackId: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const coverSwipeRef = useRef<{
     active: boolean;
     pointerId: number;
@@ -331,6 +357,134 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
     vx: number;
   } | null>(null);
   const [coverSwipeOffsetX, setCoverSwipeOffsetX] = useState(0);
+
+  const applyFullPlayerDom = (progress: number) => {
+    const frameW = phoneFrameRef.current?.clientWidth || 360;
+    const frameH = phoneFrameRef.current?.clientHeight || 720;
+    const ox = fullPlayerOriginRef.current.x;
+    const oy = fullPlayerOriginRef.current.y;
+    const maxR = Math.hypot(Math.max(ox, frameW - ox), Math.max(oy, frameH - oy)) + 16;
+    const clampedP = Math.max(0, Math.min(1, progress));
+    const radius = 20 + (maxR - 20) * clampedP;
+    const edgeIntensity =
+      (1 - Math.max(0, Math.min(1, (clampedP - 0.84) / 0.16))) *
+      Math.max(0, Math.min(1, clampedP / 0.08));
+
+    if (fullPlayerBackdropRef.current) {
+      fullPlayerBackdropRef.current.style.opacity = (0.14 * clampedP).toFixed(4);
+    }
+    if (fullPlayerModalRef.current) {
+      fullPlayerModalRef.current.style.clipPath = `circle(${radius.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`;
+    }
+    if (fullPlayerRimSvgRef.current) {
+      fullPlayerRimSvgRef.current.style.opacity = edgeIntensity > 0.01 ? '1' : '0';
+    }
+    if (fullPlayerRimGlowRef.current) {
+      fullPlayerRimGlowRef.current.setAttribute('r', radius.toFixed(1));
+      fullPlayerRimGlowRef.current.setAttribute('stroke-opacity', (0.32 * edgeIntensity).toFixed(3));
+    }
+    if (fullPlayerRimCoreRef.current) {
+      fullPlayerRimCoreRef.current.setAttribute('r', radius.toFixed(1));
+      fullPlayerRimCoreRef.current.setAttribute('stroke-opacity', (0.85 * edgeIntensity).toFixed(3));
+    }
+    if (fullPlayerRimWaveRef.current) {
+      const waveR = radius + 10 + (1 - clampedP) * 18;
+      fullPlayerRimWaveRef.current.setAttribute('r', waveR.toFixed(1));
+      fullPlayerRimWaveRef.current.setAttribute('stroke-opacity', (0.42 * edgeIntensity).toFixed(3));
+    }
+  };
+
+  useLayoutEffect(() => {
+    if (isFullPlayerOpen) {
+      applyFullPlayerDom(fullPlayerProgressRef.current);
+    }
+  }, [isFullPlayerOpen, fullPlayerOrigin]);
+
+  const stopFullPlayerAnim = () => {
+    if (fullPlayerRafRef.current !== null) {
+      cancelAnimationFrame(fullPlayerRafRef.current);
+      fullPlayerRafRef.current = null;
+    }
+  };
+
+  const animateFullPlayerTo = (
+    target: number,
+    durationMs: number,
+    onDone?: () => void
+  ) => {
+    stopFullPlayerAnim();
+    const startVal = fullPlayerProgressRef.current;
+    const startTs = performance.now();
+    const tick = (now: number) => {
+      const elapsed = now - startTs;
+      const u = durationMs <= 0 ? 1 : Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - u, 4);
+      const next = startVal + (target - startVal) * eased;
+      fullPlayerProgressRef.current = next;
+      applyFullPlayerDom(next);
+      if (u < 1) {
+        fullPlayerRafRef.current = requestAnimationFrame(tick);
+      } else {
+        fullPlayerRafRef.current = null;
+        onDone?.();
+      }
+    };
+    fullPlayerRafRef.current = requestAnimationFrame(tick);
+  };
+
+  const resolveOrbFrameCenter = () => {
+    const frame = phoneFrameRef.current;
+    const frameW = frame?.clientWidth || 360;
+    const frameH = frame?.clientHeight || 720;
+    const pos = orbPos ?? {
+      x: Math.max(8, frameW - orbSize - 18),
+      y: Math.max(8, frameH - 124 - orbSize - 12),
+    };
+    return {
+      x: Math.max(0, Math.min(frameW, 4 + pos.x + orbSize / 2)),
+      y: Math.max(0, Math.min(frameH, 40 + pos.y + orbSize / 2)),
+    };
+  };
+
+  const openFullPlayerAt = (clientX?: number, clientY?: number) => {
+    const frame = phoneFrameRef.current;
+    let origin = resolveOrbFrameCenter();
+    if (frame && clientX !== undefined && clientY !== undefined) {
+      const rect = frame.getBoundingClientRect();
+      origin = {
+        x: Math.max(0, Math.min(rect.width, clientX - rect.left)),
+        y: Math.max(0, Math.min(rect.height, clientY - rect.top)),
+      };
+    }
+    fullPlayerOriginRef.current = origin;
+    setFullPlayerOrigin(origin);
+    fullPlayerProgressRef.current = 0.02;
+    setIsFullPlayerOpen(true);
+    stopFullPlayerAnim();
+    fullPlayerRafRef.current = requestAnimationFrame(() => {
+      animateFullPlayerTo(1, 260);
+    });
+  };
+
+  const closeFullPlayerToOrigin = (fromProgress?: number) => {
+    const start = fromProgress ?? fullPlayerProgressRef.current;
+    fullPlayerProgressRef.current = start;
+    const duration = Math.max(95, Math.round(210 * start));
+    animateFullPlayerTo(0, duration, () => {
+      fullPlayerProgressRef.current = 0;
+      setIsFullPlayerOpen(false);
+    });
+  };
+
+  const triggerTrackTapRipple = (
+    trackId: string,
+    e: React.MouseEvent<HTMLElement>
+  ) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+    setTrackTapRipple({ key: Date.now() + Math.random(), trackId, x, y });
+  };
 
   const TAB_ORDER: PhoneTab[] = ['subscriptions', 'home', 'playlists', 'settings'];
   const activeTabIndex = Math.max(0, TAB_ORDER.indexOf(activeTab));
@@ -468,6 +622,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
       if (settingsSubTimerRef.current !== null) {
         window.clearTimeout(settingsSubTimerRef.current);
       }
+      stopFullPlayerAnim();
       stopDropletRaf();
     };
   }, []);
@@ -568,7 +723,6 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
         navActive: 'bg-purple-500/20 border border-purple-500/40 text-white',
         navIdle: 'text-zinc-400 hover:text-zinc-200',
         orbRingBg: '#0c0817',
-        orbExpandBtn: 'bg-[#130d24] border-purple-400/50 text-purple-200 hover:bg-purple-600 hover:text-white',
         fullPlayerBg: 'bg-[#07050b]',
         fullPlayerCircle: 'bg-[#0c0817]',
         fullPlayerIconHover: 'hover:bg-white/10',
@@ -610,7 +764,6 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
         navActive: 'bg-purple-600/12 border border-purple-500/35 text-purple-800',
         navIdle: 'text-zinc-500 hover:text-zinc-900',
         orbRingBg: '#ffffff',
-        orbExpandBtn: 'bg-white border-purple-400 text-purple-700 hover:bg-purple-600 hover:text-white',
         fullPlayerBg: 'bg-[#ffffff]',
         fullPlayerCircle: 'bg-[#f6f3fc]',
         fullPlayerIconHover: 'hover:bg-purple-600/10',
@@ -1381,14 +1534,15 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                         key={track.id}
                         type="button"
                         data-active={isHighlighted ? 'true' : 'false'}
-                        onClick={() => {
+                        onClick={(e) => {
+                          triggerTrackTapRipple(track.id, e);
                           setHasActivatedTrack(true);
                           const action = getTrackTapAction(
                             isCurrent && activePlaylistId === null,
                             isPlaying
                           );
                           if (action === 'open_full_player') {
-                            setIsFullPlayerOpen(true);
+                            openFullPlayerAt(e.clientX, e.clientY);
                           } else if (action === 'resume_or_play') {
                             onPlayPause();
                           } else {
@@ -1399,10 +1553,18 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                             setSearchQuery('');
                           }
                         }}
-                        className={`w-full flex items-center gap-3 p-2.5 rounded-2xl border text-start transition-colors ${
+                        className={`relative overflow-hidden w-full flex items-center gap-3 p-2.5 rounded-2xl border text-start transition-colors ${
                           isHighlighted ? th.cardRowActive : th.cardRow
                         }`}
                       >
+                        {trackTapRipple?.trackId === track.id && (
+                          <span
+                            key={trackTapRipple.key}
+                            aria-hidden="true"
+                            style={{ left: trackTapRipple.x, top: trackTapRipple.y }}
+                            className="pointer-events-none absolute w-24 h-24 rounded-full border-2 border-purple-500/70 bg-purple-500/20 viorik-tap-wave"
+                          />
+                        )}
                         <div className={`w-10 h-10 shrink-0 rounded-xl border flex items-center justify-center ${th.iconWell}`}>
                           <Music
                             className={`w-4 h-4 ${
@@ -1519,21 +1681,30 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                             key={track.id}
                             type="button"
                             data-active={isHighlighted ? 'true' : 'false'}
-                            onClick={() => {
+                            onClick={(e) => {
+                              triggerTrackTapRipple(track.id, e);
                               setHasActivatedTrack(true);
                               const action = getTrackTapAction(isCurrent, isPlaying);
                               if (action === 'open_full_player') {
-                                setIsFullPlayerOpen(true);
+                                openFullPlayerAt(e.clientX, e.clientY);
                               } else if (action === 'resume_or_play') {
                                 onPlayPause();
                               } else {
                                 onSelectTrackFromPlaylist(track, selectedPlaylist.id);
                               }
                             }}
-                            className={`w-full flex items-center gap-3 p-2.5 rounded-2xl border text-start transition-colors ${
+                            className={`relative overflow-hidden w-full flex items-center gap-3 p-2.5 rounded-2xl border text-start transition-colors ${
                               isHighlighted ? th.cardRowActive : th.cardRow
                             }`}
                           >
+                            {trackTapRipple?.trackId === track.id && (
+                              <span
+                                key={trackTapRipple.key}
+                                aria-hidden="true"
+                                style={{ left: trackTapRipple.x, top: trackTapRipple.y }}
+                                className="pointer-events-none absolute w-24 h-24 rounded-full border-2 border-purple-500/70 bg-purple-500/20 viorik-tap-wave"
+                              />
+                            )}
                             <div className={`w-10 h-10 shrink-0 rounded-xl border flex items-center justify-center ${th.iconWell}`}>
                               <Music
                                 className={`w-4 h-4 ${
@@ -2752,7 +2923,26 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
               applyDropletDom(idleState);
               setOrbPos(settled);
             }
-            if (!wasMoved) onPlayPause();
+            if (!wasMoved) {
+              const tapNow = performance.now();
+              if (tapNow - lastOrbTapAtRef.current <= 280) {
+                if (orbTapTimerRef.current !== null) {
+                  window.clearTimeout(orbTapTimerRef.current);
+                  orbTapTimerRef.current = null;
+                }
+                lastOrbTapAtRef.current = 0;
+                openFullPlayerAt(e.clientX, e.clientY);
+              } else {
+                lastOrbTapAtRef.current = tapNow;
+                if (orbTapTimerRef.current !== null) {
+                  window.clearTimeout(orbTapTimerRef.current);
+                }
+                orbTapTimerRef.current = window.setTimeout(() => {
+                  orbTapTimerRef.current = null;
+                  onPlayPause();
+                }, 250);
+              }
+            }
             return;
           }
 
@@ -2827,7 +3017,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
           }
         };
 
-        const renderOrbVisual = (includeExpandButton: boolean) => (
+        const renderOrbVisual = () => (
           <>
             {/* Outer Circular Progress Ring */}
             <svg
@@ -2882,21 +3072,6 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                 <Play className="w-5 h-5 fill-current translate-x-[1px] relative z-10" />
               )}
             </div>
-
-            {includeExpandButton && (
-              <button
-                type="button"
-                data-orb-expand="true"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsFullPlayerOpen(true);
-                }}
-                className={`absolute -top-1 -right-1 w-5 h-5 rounded-full border flex items-center justify-center transition-colors shadow-md ${th.orbExpandBtn}`}
-                aria-label="Open full player"
-              >
-                <ChevronUp className="w-3 h-3" />
-              </button>
-            )}
           </>
         );
 
@@ -2923,7 +3098,6 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
               onPointerUp={handleOrbPointerUp}
               onPointerCancel={handleOrbPointerCancel}
               onLostPointerCapture={handleOrbPointerCancel}
-              onDoubleClick={() => setIsFullPlayerOpen(true)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -2936,7 +3110,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
               title={currentTrack.title}
               className="pointer-events-auto absolute z-[35] w-16 h-16 cursor-grab active:cursor-grabbing select-none"
             >
-              {renderOrbVisual(true)}
+              {renderOrbVisual()}
             </div>
 
             {/* Interactive Portal Wrap Mirror Clones (rendered only during fast fling wraps inside safe arena) */}
@@ -2966,7 +3140,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                 onLostPointerCapture={handleOrbPointerCancel}
                 className="pointer-events-none absolute z-[35] w-16 h-16 cursor-grab active:cursor-grabbing select-none"
               >
-                {renderOrbVisual(true)}
+                {renderOrbVisual()}
               </div>
             ))}
           </div>
@@ -2984,107 +3158,200 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('subscriptions')}
-              className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors ${
+              aria-label={isArabic ? (isVip ? 'VIP' : '$2 اشتراك') : isVip ? 'VIP' : 'Subscribe $2'}
+              className={`relative flex items-center justify-center py-2.5 rounded-2xl transition-colors ${
                 activeTab === 'subscriptions' ? th.navActive : th.navIdle
               }`}
             >
-              <Sparkles className="w-4 h-4 mb-0.5" />
-              <span className="text-[9px] font-semibold truncate max-w-full px-1">
-                {isArabic ? (isVip ? 'VIP' : '$2 اشتراك') : isVip ? 'VIP' : '$2'}
-              </span>
+              <Sparkles className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors ${
+              aria-label={isArabic ? 'الرئيسية' : 'Home'}
+              className={`flex items-center justify-center py-2.5 rounded-2xl transition-colors ${
                 activeTab === 'home' ? th.navActive : th.navIdle
               }`}
             >
-              <Home className="w-4 h-4 mb-0.5" />
-              <span className="text-[9px] font-semibold truncate max-w-full px-1">
-                {isArabic ? 'الرئيسية' : 'Home'}
-              </span>
+              <Home className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('playlists')}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors ${
+              aria-label={isArabic ? 'القوائم' : 'Playlists'}
+              className={`flex items-center justify-center py-2.5 rounded-2xl transition-colors ${
                 activeTab === 'playlists' ? th.navActive : th.navIdle
               }`}
             >
-              <ListMusic className="w-4 h-4 mb-0.5" />
-              <span className="text-[9px] font-semibold truncate max-w-full px-1">
-                {isArabic ? 'القوائم' : 'Playlists'}
-              </span>
+              <ListMusic className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={handleOpenSettingsTab}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors ${
+              aria-label={isArabic ? 'الإعدادات' : 'Settings'}
+              className={`flex items-center justify-center py-2.5 rounded-2xl transition-colors ${
                 activeTab === 'settings' ? th.navActive : th.navIdle
               }`}
             >
-              <Settings className="w-4 h-4 mb-0.5" />
-              <span className="text-[9px] font-semibold truncate max-w-full px-1">
-                {isArabic ? 'الإعدادات' : 'Settings'}
-              </span>
+              <Settings className="w-5 h-5" />
             </button>
           </nav>
         </div>
       )}
 
-      {/* FULL PLAYER OVERLAY (No bottom volume slider, no FLAC badge, no artist subtitle) */}
-      {isFullPlayerOpen && currentTrack && (
-        <div
-          className={`absolute inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 transition-colors ${th.fullPlayerBg}`}
-          style={{
-            transform: fullPlayerOffsetY > 0 ? `translate3d(0, ${fullPlayerOffsetY}px, 0)` : undefined,
-            transition: fullPlayerOffsetY === 0 ? 'transform 160ms ease-out' : 'none',
-          }}
-          onPointerDown={(e) => {
-            if ((e.target as HTMLElement).closest('input[type="range"], button')) return;
-            fullPlayerDragRef.current = {
-              active: true,
-              pointerId: e.pointerId,
-              startY: e.clientY,
-            };
-          }}
-          onPointerMove={(e) => {
-            const drag = fullPlayerDragRef.current;
-            if (!drag || !drag.active || drag.pointerId !== e.pointerId) return;
-            const dy = e.clientY - drag.startY;
-            if (dy > 0) {
-              setFullPlayerOffsetY(Math.min(220, dy));
-            }
-          }}
-          onPointerUp={(e) => {
-            const drag = fullPlayerDragRef.current;
-            fullPlayerDragRef.current = null;
-            if (!drag || drag.pointerId !== e.pointerId) return;
-            const dy = e.clientY - drag.startY;
-            setFullPlayerOffsetY(0);
-            if (dy > 80) {
-              setIsFullPlayerOpen(false);
-            }
-          }}
-          onPointerCancel={() => {
-            fullPlayerDragRef.current = null;
-            setFullPlayerOffsetY(0);
-          }}
-          data-testid="full-player-modal"
-        >
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setIsFullPlayerOpen(false)}
-              className={`w-10 h-10 rounded-full flex items-center justify-center ${th.textPrimary} ${th.fullPlayerIconHover}`}
-              aria-label="Close full player"
+      {/* FULL PLAYER WATER-DROPLET REVEAL & 1:1 FINGER-TRACKED DISMISS OVERLAY */}
+      {isFullPlayerOpen && currentTrack && (() => {
+        const frameW = phoneFrameRef.current?.clientWidth || 360;
+        const frameH = phoneFrameRef.current?.clientHeight || 720;
+        const ox = fullPlayerOrigin?.x ?? frameW - 44;
+        const oy = fullPlayerOrigin?.y ?? frameH - 124;
+
+        return (
+          <>
+            <div
+              ref={fullPlayerBackdropRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-[48] bg-[#0c0716]"
+              style={{ opacity: 0 }}
+            />
+            <div
+              ref={fullPlayerModalRef}
+              className={`absolute inset-0 z-50 overflow-hidden flex flex-col justify-between p-4 sm:p-6 transition-colors ${th.fullPlayerBg}`}
+              style={{
+                clipPath: `circle(20px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`,
+                willChange: 'clip-path',
+                touchAction: 'none',
+              }}
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest('input[type="range"], button')) return;
+                fullPlayerDragRef.current = {
+                  active: true,
+                  pointerId: e.pointerId,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  lastY: e.clientY,
+                  lastTime: performance.now(),
+                  vy: 0,
+                  verticalLocked: false,
+                };
+              }}
+              onPointerMove={(e) => {
+                const drag = fullPlayerDragRef.current;
+                if (!drag || !drag.active || drag.pointerId !== e.pointerId) return;
+                const rawDx = e.clientX - drag.startX;
+                const rawDy = e.clientY - drag.startY;
+                if (!drag.verticalLocked) {
+                  if (Math.abs(rawDx) >= 8 && Math.abs(rawDx) > Math.abs(rawDy)) {
+                    fullPlayerDragRef.current = null;
+                    return;
+                  }
+                  if (rawDy >= 6 && rawDy > Math.abs(rawDx) * 1.1) {
+                    drag.verticalLocked = true;
+                    stopFullPlayerAnim();
+                    setIsFullPlayerDragging(true);
+                    try {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                    } catch {
+                      // Ignore
+                    }
+                  } else {
+                    return;
+                  }
+                }
+                const now = performance.now();
+                const dt = Math.max(4, now - drag.lastTime);
+                const instVy = ((e.clientY - drag.lastY) / dt) * 1000;
+                drag.vy = drag.vy * 0.45 + instVy * 0.55;
+                drag.lastY = e.clientY;
+                drag.lastTime = now;
+
+                const dy = Math.max(0, rawDy);
+                const dismissSpan = Math.max(220, frameH * 0.56);
+                const nextProgress = Math.max(0.02, Math.min(1, 1 - dy / dismissSpan));
+                fullPlayerProgressRef.current = nextProgress;
+                applyFullPlayerDom(nextProgress);
+              }}
+              onPointerUp={(e) => {
+                const drag = fullPlayerDragRef.current;
+                fullPlayerDragRef.current = null;
+                setIsFullPlayerDragging(false);
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  try {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  } catch {
+                    // Ignore
+                  }
+                }
+                if (!drag || drag.pointerId !== e.pointerId || !drag.verticalLocked) return;
+                const curr = fullPlayerProgressRef.current;
+                if (drag.vy >= 420 || curr < 0.56) {
+                  closeFullPlayerToOrigin(curr);
+                } else {
+                  animateFullPlayerTo(1, 210);
+                }
+              }}
+              onPointerCancel={(e) => {
+                fullPlayerDragRef.current = null;
+                setIsFullPlayerDragging(false);
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                  try {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  } catch {
+                    // Ignore
+                  }
+                }
+                animateFullPlayerTo(1, 210);
+              }}
+              data-testid="full-player-modal"
+              data-dragging={isFullPlayerDragging ? 'true' : 'false'}
             >
-              <ChevronDown className="w-6 h-6" />
-            </button>
+              {/* Low-Power Liquid Ink-in-Water Mixing (static base + 2 paused-aware plumes) */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-500 ${
+                  isPlaying ? 'opacity-100' : 'opacity-70'
+                }`}
+              >
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: isDark
+                      ? 'linear-gradient(155deg, rgba(124,58,237,0.24) 0%, rgba(7,5,11,0) 48%, rgba(99,102,241,0.18) 100%)'
+                      : 'linear-gradient(155deg, rgba(243,232,255,0.70) 0%, rgba(255,255,255,0) 50%, rgba(237,233,254,0.56) 100%)',
+                  }}
+                />
+                <div
+                  className="viorik-ink-plume-1 absolute -left-1/3 top-[10%] w-[180%] h-[48%]"
+                  style={{
+                    animationPlayState: isPlaying ? 'running' : 'paused',
+                    background: isDark
+                      ? 'radial-gradient(ellipse 92% 46% at 50% 50%, rgba(168,85,247,0.58) 0%, rgba(124,58,237,0.34) 34%, rgba(109,40,217,0.10) 68%, rgba(7,5,11,0) 100%)'
+                      : 'radial-gradient(ellipse 92% 46% at 50% 50%, rgba(168,85,247,0.32) 0%, rgba(192,132,252,0.20) 36%, rgba(233,213,255,0.08) 68%, rgba(255,255,255,0) 100%)',
+                  }}
+                />
+                <div
+                  className="viorik-ink-plume-2 absolute -right-1/3 top-[42%] w-[175%] h-[46%]"
+                  style={{
+                    animationPlayState: isPlaying ? 'running' : 'paused',
+                    background: isDark
+                      ? 'radial-gradient(ellipse 92% 44% at 50% 50%, rgba(192,132,252,0.42) 0%, rgba(99,102,241,0.28) 34%, rgba(124,58,237,0.08) 68%, rgba(7,5,11,0) 100%)'
+                      : 'radial-gradient(ellipse 92% 44% at 50% 50%, rgba(124,58,237,0.24) 0%, rgba(216,180,254,0.18) 36%, rgba(243,232,255,0.08) 68%, rgba(255,255,255,0) 100%)',
+                  }}
+                />
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => closeFullPlayerToOrigin()}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${th.textPrimary} ${th.fullPlayerIconHover}`}
+                  aria-label="Close full player"
+                >
+                  <ChevronDown className="w-6 h-6" />
+                </button>
             <button
               type="button"
               onClick={onToggleLike}
@@ -3099,7 +3366,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             </button>
           </div>
 
-          <div className="my-auto flex flex-col items-center">
+          <div className="relative z-10 my-auto flex flex-col items-center">
             <div
               onPointerDown={(e) => {
                 const now = performance.now();
@@ -3176,7 +3443,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             </h3>
           </div>
 
-          <div dir="ltr">
+          <div className="relative z-10" dir="ltr">
             <input
               type="range"
               dir="ltr"
@@ -3247,7 +3514,49 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             </div>
           </div>
         </div>
-      )}
+            <svg
+              ref={fullPlayerRimSvgRef}
+              width={frameW}
+              height={frameH}
+              viewBox={`0 0 ${frameW} ${frameH}`}
+              className="pointer-events-none absolute inset-0 z-[51]"
+              style={{ opacity: 0 }}
+              aria-hidden="true"
+            >
+              <circle
+                ref={fullPlayerRimGlowRef}
+                cx={ox}
+                cy={oy}
+                r={20}
+                fill="none"
+                stroke="#7c3aed"
+                strokeOpacity="0"
+                strokeWidth="10"
+              />
+              <circle
+                ref={fullPlayerRimCoreRef}
+                cx={ox}
+                cy={oy}
+                r={20}
+                fill="none"
+                stroke="#a855f7"
+                strokeOpacity="0"
+                strokeWidth="2.6"
+              />
+              <circle
+                ref={fullPlayerRimWaveRef}
+                cx={ox}
+                cy={oy}
+                r={30}
+                fill="none"
+                stroke="#a855f7"
+                strokeOpacity="0"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </>
+        );
+      })()}
 
       {/* Branded Viorik Liquid Sonic Ripple Splash Screen Overlay */}
       {splashPhase !== 'hidden' && (
