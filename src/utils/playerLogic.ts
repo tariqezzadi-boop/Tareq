@@ -97,12 +97,12 @@ export interface MasteringPresetCurve {
 }
 
 export const STUDIO_MASTERING_PRESETS: Record<EqualizerPreset, MasteringPresetCurve> = {
-  normal: { subDb: -0.6, boomCutDb: -2.4, mudCutDb: -2.4, midFocusDb: 1.2, glareSmoothDb: -2.1, airDb: 2.8, baseWet: 0.0, stereoWidth: 1.0 },
-  studio: { subDb: -0.4, boomCutDb: -2.2, mudCutDb: -2.4, midFocusDb: 1.3, glareSmoothDb: -1.9, airDb: 3.0, baseWet: 0.09, stereoWidth: 1.04 },
-  room: { subDb: -0.6, boomCutDb: -2.4, mudCutDb: -2.3, midFocusDb: 1.1, glareSmoothDb: -2.1, airDb: 2.6, baseWet: 0.14, stereoWidth: 1.06 },
-  hall: { subDb: -0.2, boomCutDb: -2.4, mudCutDb: -2.6, midFocusDb: 1.2, glareSmoothDb: -2.2, airDb: 2.9, baseWet: 0.21, stereoWidth: 1.10 },
-  plate: { subDb: -0.9, boomCutDb: -2.5, mudCutDb: -2.4, midFocusDb: 1.4, glareSmoothDb: -1.7, airDb: 3.2, baseWet: 0.17, stereoWidth: 1.08 },
-  stadium: { subDb: 0.1, boomCutDb: -2.5, mudCutDb: -2.7, midFocusDb: 1.3, glareSmoothDb: -2.0, airDb: 3.1, baseWet: 0.27, stereoWidth: 1.12 },
+  normal: { subDb: 0, boomCutDb: 0, mudCutDb: 0, midFocusDb: 0, glareSmoothDb: 0, airDb: 0, baseWet: 0.0, stereoWidth: 1.0 },
+  studio: { subDb: 0, boomCutDb: 0, mudCutDb: 0, midFocusDb: 0, glareSmoothDb: 0, airDb: 0, baseWet: 0.09, stereoWidth: 1.04 },
+  room: { subDb: 0, boomCutDb: 0, mudCutDb: 0, midFocusDb: 0, glareSmoothDb: 0, airDb: 0, baseWet: 0.14, stereoWidth: 1.06 },
+  hall: { subDb: 0, boomCutDb: 0, mudCutDb: 0, midFocusDb: 0, glareSmoothDb: 0, airDb: 0, baseWet: 0.21, stereoWidth: 1.10 },
+  plate: { subDb: 0, boomCutDb: 0, mudCutDb: 0, midFocusDb: 0, glareSmoothDb: 0, airDb: 0, baseWet: 0.17, stereoWidth: 1.08 },
+  stadium: { subDb: 0, boomCutDb: 0, mudCutDb: 0, midFocusDb: 0, glareSmoothDb: 0, airDb: 0, baseWet: 0.27, stereoWidth: 1.12 },
 };
 
 function gaussianLogBump(freqHz: number, centerHz: number, sigmaOctaves: number): number {
@@ -154,26 +154,11 @@ export function computeInstagramSafeGain(
 }
 
 export function computeMasteringContourDb(
-  freqHz: number,
-  preset: EqualizerPreset,
-  effectiveSpeed = 1.0
+  _freqHz: number,
+  _preset: EqualizerPreset,
+  _effectiveSpeed = 1.0
 ): number {
-  const cfg = STUDIO_MASTERING_PRESETS[preset] ?? STUDIO_MASTERING_PRESETS.normal;
-  const speedDrop = Math.max(0, Math.min(0.35, 1.0 - effectiveSpeed));
-  const airCompensationDb = speedDrop * 4.5;
-  // Mirror steep <28Hz subsonic rolloff (+24..34 dB/oct measured in Instagram recordings)
-  const subsonicTrimDb =
-    freqHz > 0 ? -10 * Math.log10(1 + Math.pow(28 / freqHz, 8)) : 0;
-
-  return (
-    subsonicTrimDb +
-    cfg.subDb * gaussianLogBump(freqHz, 52, 0.42) +
-    cfg.boomCutDb * gaussianLogBump(freqHz, 125, 0.52) +
-    cfg.mudCutDb * gaussianLogBump(freqHz, 330, 0.55) +
-    cfg.midFocusDb * gaussianLogBump(freqHz, 950, 0.42) +
-    cfg.glareSmoothDb * gaussianLogBump(freqHz, 3400, 0.68) +
-    (cfg.airDb + airCompensationDb) * gaussianLogBump(freqHz, 11500, 0.72)
-  );
+  return 0;
 }
 
 export function computeEffectiveBandDb(

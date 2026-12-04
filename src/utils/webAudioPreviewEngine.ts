@@ -1,7 +1,6 @@
 import {
   EQ_BAND_HZ,
   STUDIO_MASTERING_PRESETS,
-  computeInstagramSafeGain,
   type AudioQuality,
   type EqualizerPreset,
 } from './playerLogic';
@@ -18,14 +17,6 @@ class WebAudioPreviewEngine {
   private limiter: DynamicsCompressorNode | null = null;
 
   private eqFilters: BiquadFilterNode[] = [];
-  private subRumbleHp1: BiquadFilterNode | null = null;
-  private subRumbleHp2: BiquadFilterNode | null = null;
-  private subFilter: BiquadFilterNode | null = null;
-  private boomCutFilter: BiquadFilterNode | null = null;
-  private mudCutFilter: BiquadFilterNode | null = null;
-  private midFocusFilter: BiquadFilterNode | null = null;
-  private glareSmoothFilter: BiquadFilterNode | null = null;
-  private airFilter: BiquadFilterNode | null = null;
 
   // Phase-coherent Mid/Side stereo stage (0° relative phase skew between Mid & Side)
   private sideTrimGain: GainNode | null = null;
@@ -63,7 +54,6 @@ class WebAudioPreviewEngine {
   private eqBands: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   private usingLocalFile = false;
   private currentElementUrl: string | undefined = undefined;
-  private masteringBypass = false;
 
   private onTick: ((sec: number) => void) | null = null;
   private onEnd: (() => void) | null = null;
@@ -147,16 +137,15 @@ class WebAudioPreviewEngine {
       this.dspGain.gain.value = 1;
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.71;
+      this.masterGain.gain.value = 1.0;
 
-      // Gentle transparent emergency ceiling guard (-1.0 dBFS, soft 3dB knee, 140ms release)
-      // Normal peaks sit at -3.3 dBFS from safe headroom scaling with zero pumping
+      // Clipping protection limiter ONLY on active DSP path when EQ boost / reverb is engaged
       this.limiter = this.ctx.createDynamicsCompressor();
-      this.limiter.threshold.value = -1.0;
-      this.limiter.knee.value = 3.0;
+      this.limiter.threshold.value = -0.5;
+      this.limiter.knee.value = 2.0;
       this.limiter.ratio.value = 6.0;
-      this.limiter.attack.value = 0.005;
-      this.limiter.release.value = 0.14;
+      this.limiter.attack.value = 0.004;
+      this.limiter.release.value = 0.12;
 
       const maxSafeHz = (this.ctx.sampleRate || 48000) * 0.41;
 
@@ -176,47 +165,7 @@ class WebAudioPreviewEngine {
         return node;
       });
 
-      // 2. Clean 4th-order 28Hz Subsonic Butterworth HPF + Mastering Spectral Contour
-      this.subRumbleHp1 = this.ctx.createBiquadFilter();
-      this.subRumbleHp1.type = 'highpass';
-      this.subRumbleHp1.frequency.value = 28;
-      this.subRumbleHp1.Q.value = 0.5412;
-
-      this.subRumbleHp2 = this.ctx.createBiquadFilter();
-      this.subRumbleHp2.type = 'highpass';
-      this.subRumbleHp2.frequency.value = 28;
-      this.subRumbleHp2.Q.value = 1.3066;
-
-      this.subFilter = this.ctx.createBiquadFilter();
-      this.subFilter.type = 'peaking';
-      this.subFilter.frequency.value = 52;
-      this.subFilter.Q.value = 1.0;
-
-      this.boomCutFilter = this.ctx.createBiquadFilter();
-      this.boomCutFilter.type = 'peaking';
-      this.boomCutFilter.frequency.value = 125;
-      this.boomCutFilter.Q.value = 0.75;
-
-      this.mudCutFilter = this.ctx.createBiquadFilter();
-      this.mudCutFilter.type = 'peaking';
-      this.mudCutFilter.frequency.value = 330;
-      this.mudCutFilter.Q.value = 0.80;
-
-      this.midFocusFilter = this.ctx.createBiquadFilter();
-      this.midFocusFilter.type = 'peaking';
-      this.midFocusFilter.frequency.value = 950;
-      this.midFocusFilter.Q.value = 1.05;
-
-      this.glareSmoothFilter = this.ctx.createBiquadFilter();
-      this.glareSmoothFilter.type = 'peaking';
-      this.glareSmoothFilter.frequency.value = 3400;
-      this.glareSmoothFilter.Q.value = 0.65;
-
-      this.airFilter = this.ctx.createBiquadFilter();
-      this.airFilter.type = 'highshelf';
-      this.airFilter.frequency.value = Math.min(11500, maxSafeHz);
-
-      // 2b. Linear-phase coherent Mid/Side width matrix (identical path delay & phase on Mid & Side)
+      // 2. Linear-phase coherent Mid/Side width matrix (identical path delay & phase on Mid & Side)
       const msSplitter = this.ctx.createChannelSplitter(2);
       const msMerger = this.ctx.createChannelMerger(2);
 
@@ -255,22 +204,13 @@ class WebAudioPreviewEngine {
       this.reverbSendGain.connect(this.reverbConvolver);
       this.reverbConvolver.connect(this.wetGain);
 
-      // Connect clean linear phase-coherent audio chain
+      // Connect clean direct bypass path and conditional JUCE-parity DSP path
       this.inputBus.connect(this.bypassGain);
       this.inputBus.connect(this.eqFilters[0]);
       for (let i = 0; i < this.eqFilters.length - 1; i++) {
         this.eqFilters[i].connect(this.eqFilters[i + 1]);
       }
-      this.eqFilters[this.eqFilters.length - 1].connect(this.subRumbleHp1);
-      this.subRumbleHp1.connect(this.subRumbleHp2);
-      this.subRumbleHp2.connect(this.subFilter);
-      this.subFilter.connect(this.boomCutFilter);
-      this.boomCutFilter.connect(this.mudCutFilter);
-      this.mudCutFilter.connect(this.midFocusFilter);
-      this.midFocusFilter.connect(this.glareSmoothFilter);
-      this.glareSmoothFilter.connect(this.airFilter);
-
-      this.airFilter.connect(msSplitter);
+      this.eqFilters[this.eqFilters.length - 1].connect(msSplitter);
       msSplitter.connect(encMidL, 0);
       msSplitter.connect(encMidR, 1);
       msSplitter.connect(encSideL, 0);
@@ -296,9 +236,9 @@ class WebAudioPreviewEngine {
       this.wetGain.connect(this.dspGain);
 
       this.bypassGain.connect(this.masterGain);
-      this.dspGain.connect(this.masterGain);
-      this.masterGain.connect(this.limiter);
-      this.limiter.connect(this.ctx.destination);
+      this.dspGain.connect(this.limiter);
+      this.limiter.connect(this.masterGain);
+      this.masterGain.connect(this.ctx.destination);
 
       this.applyDsp();
     }
@@ -636,11 +576,6 @@ class WebAudioPreviewEngine {
     this.applyDsp();
   }
 
-  public setMasteringBypass(bypass: boolean) {
-    this.masteringBypass = bypass;
-    this.applyDsp();
-  }
-
   private applyDsp() {
     if (
       !this.ctx ||
@@ -651,12 +586,6 @@ class WebAudioPreviewEngine {
       !this.dryGain ||
       !this.wetGain ||
       !this.reverbSendGain ||
-      !this.subFilter ||
-      !this.boomCutFilter ||
-      !this.mudCutFilter ||
-      !this.midFocusFilter ||
-      !this.glareSmoothFilter ||
-      !this.airFilter ||
       !this.sideTrimGain
     ) {
       return;
@@ -665,25 +594,35 @@ class WebAudioPreviewEngine {
     const now = this.ctx.currentTime;
 
     const maxPositiveUserEq = this.eqBands.reduce((m, v) => (v > m ? v : m), 0);
-    const headroomGain = this.decodedBuffer
-      ? computeInstagramSafeGain(this.bufferActiveRmsDbfs, this.bufferPeakDbfs, maxPositiveUserEq)
-      : Math.max(0.45, Math.min(0.71, 0.71 * Math.pow(10, -maxPositiveUserEq / 24)));
-    const matchedRawGain = this.decodedBuffer
-      ? computeInstagramSafeGain(this.bufferActiveRmsDbfs, this.bufferPeakDbfs, 0)
-      : 0.71;
+    const anyUserEqActive = this.eqBands.some((v) => Math.abs(v) > 0.05);
+    const stereoWidthActive = Math.abs(cfg.stereoWidth - 1.0) > 0.001;
+
+    const wet =
+      this.preset === 'normal'
+        ? this.reverbMultiplier > 1.0
+          ? Math.min(0.42, (this.reverbMultiplier - 1.0) * 0.25)
+          : 0.0
+        : Math.min(0.45, cfg.baseWet * this.reverbMultiplier);
+    const reverbEnabled = wet > 0.002;
+
+    const safeHeadroomDb =
+      maxPositiveUserEq > 0.05 ? Math.max(-6.0, Math.min(0.0, -maxPositiveUserEq * 0.5)) : 0.0;
+    const dspHeadroomGain = Math.pow(10, safeHeadroomDb / 20);
+
+    const isPureNormalBypass = !anyUserEqActive && !stereoWidthActive && !reverbEnabled;
 
     if (this.masterGain) {
       const targetMaster = !this.isPlaying
         ? 0.0
         : this.usingLocalFile
-          ? this.masteringBypass
-            ? matchedRawGain
-            : headroomGain
+          ? isPureNormalBypass
+            ? 1.0
+            : dspHeadroomGain
           : 0.48;
       this.masterGain.gain.setTargetAtTime(targetMaster, now, 0.018);
     }
 
-    if (this.masteringBypass) {
+    if (isPureNormalBypass) {
       this.bypassGain.gain.setTargetAtTime(1.0, now, 0.015);
       this.dspGain.gain.setTargetAtTime(0.0, now, 0.015);
       this.reverbSendGain.gain.setTargetAtTime(0.0, now, 0.015);
@@ -698,25 +637,9 @@ class WebAudioPreviewEngine {
       this.eqFilters[i].gain.setTargetAtTime(gain, now, 0.015);
     }
 
-    const speedDrop = Math.max(0, Math.min(0.35, 1.0 - this.effectiveAudioRate()));
-    const airComp = speedDrop * 4.5;
-
-    this.subFilter.gain.setTargetAtTime(cfg.subDb, now, 0.015);
-    this.boomCutFilter.gain.setTargetAtTime(cfg.boomCutDb, now, 0.015);
-    this.mudCutFilter.gain.setTargetAtTime(cfg.mudCutDb, now, 0.015);
-    this.midFocusFilter.gain.setTargetAtTime(cfg.midFocusDb, now, 0.015);
-    this.glareSmoothFilter.gain.setTargetAtTime(cfg.glareSmoothDb, now, 0.015);
-    this.airFilter.gain.setTargetAtTime(cfg.airDb + airComp, now, 0.015);
     this.sideTrimGain.gain.setTargetAtTime(cfg.stereoWidth, now, 0.015);
 
-    const wet =
-      this.preset === 'normal'
-        ? this.reverbMultiplier > 1.0
-          ? Math.min(0.42, (this.reverbMultiplier - 1.0) * 0.25)
-          : 0.0
-        : Math.min(0.45, cfg.baseWet * this.reverbMultiplier);
-
-    if (wet > 0.005 && this.reverbConvolver && this.activeImpulseKey !== this.preset) {
+    if (reverbEnabled && this.reverbConvolver && this.activeImpulseKey !== this.preset) {
       const ir = this.getOrCreateSmoothImpulse(this.preset);
       if (ir) {
         this.reverbConvolver.buffer = ir;
@@ -724,9 +647,9 @@ class WebAudioPreviewEngine {
       }
     }
 
-    this.reverbSendGain.gain.setTargetAtTime(wet > 0.005 ? 1.0 : 0.0, now, 0.02);
-    this.wetGain.gain.setTargetAtTime(wet * 0.65, now, 0.02);
-    this.dryGain.gain.setTargetAtTime(wet > 0.01 ? Math.max(0.80, 1.0 - wet * 0.18) : 1.0, now, 0.02);
+    this.reverbSendGain.gain.setTargetAtTime(reverbEnabled ? 1.0 : 0.0, now, 0.02);
+    this.wetGain.gain.setTargetAtTime(reverbEnabled ? wet * 0.65 : 0.0, now, 0.02);
+    this.dryGain.gain.setTargetAtTime(reverbEnabled ? Math.max(0.80, 1.0 - wet * 0.18) : 1.0, now, 0.02);
   }
 
   private startSynthLoop(triggerImmediately = true) {

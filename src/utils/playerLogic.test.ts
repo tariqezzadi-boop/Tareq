@@ -378,28 +378,13 @@ test('wrapDragCenter and getToroidalDragCopies prevent cross-axis jumps when sli
   assert.ok(Math.abs(settleRight.toY - (300 - 32)) < 1e-6);
 });
 
-test('mastering EQ contour matches measured Instagram spectral equation (subsonic <28Hz cleanup, boom/mud clean, 950Hz focus, 3.4kHz smooth, 11.5kHz air)', () => {
-  const subsonic20 = computeMasteringContourDb(20, 'normal', 1.0);
-  const boom125 = computeMasteringContourDb(125, 'normal', 1.0);
-  const mud330 = computeMasteringContourDb(330, 'normal', 1.0);
-  const mid950 = computeMasteringContourDb(950, 'normal', 1.0);
-  const glare3400 = computeMasteringContourDb(3400, 'normal', 1.0);
-  const air440 = computeMasteringContourDb(11500, 'normal', 1.0);
-  const airSlowed = computeMasteringContourDb(11500, 'normal', 0.85);
-
-  assert.ok(subsonic20 <= -10, `Expected steep <28Hz subsonic cleanup, got ${subsonic20}`);
-  assert.ok(boom125 <= -2.0 && boom125 >= -3.0, `Expected 125Hz boom tuck, got ${boom125}`);
-  assert.ok(mud330 <= -2.0 && mud330 >= -3.0, `Expected 330Hz mud pocket, got ${mud330}`);
-  assert.ok(mid950 >= 0.8 && mid950 <= 1.5, `Expected 950Hz vocal focus, got ${mid950}`);
-  assert.ok(glare3400 <= -1.6 && glare3400 >= -2.6, `Expected smooth 3.4kHz glare reduction, got ${glare3400}`);
-  assert.ok(air440 >= 2.2 && air440 <= 3.2, `Expected 11.5kHz silk air, got ${air440}`);
-  assert.ok(airSlowed > air440, 'Slowed/432Hz playback should restore gentle top-end air clarity');
-
-  // Equation Set A: per-track -14.1 LUFS normalization capped safely at -3.3 dBFS peak ceiling
-  const hotTrackGain = computeInstagramSafeGain(-7.5, -0.1, 0);
-  assert.ok(hotTrackGain >= 0.40 && hotTrackGain <= 0.47, `Expected hot track attenuated to -14.1 LUFS, got ${hotTrackGain}`);
-  const normTrackGain = computeInstagramSafeGain(-15.7, -1.0, 0);
-  assert.ok(normTrackGain <= 0.77, `Peak ceiling (-3.3 dBFS) must cap gain to prevent clipping, got ${normTrackGain}`);
+test('normal EQ contour is strictly flat 0 dB across all frequencies matching JUCE 8 Normal output', () => {
+  for (const freq of [20, 63, 125, 330, 950, 3400, 11500, 16000]) {
+    assert.equal(computeMasteringContourDb(freq, 'normal', 1.0), 0);
+    assert.equal(computeMasteringContourDb(freq, 'normal', 0.85), 0);
+    assert.equal(computeMasteringContourDb(freq, 'studio', 1.0), 0);
+    assert.equal(computeMasteringContourDb(freq, 'plate', 1.0), 0);
+  }
 
   // Log-frequency interpolation matches exact 9-band user EQ sliders & combines safely inside [-12, +12] dB
   const custom = [6, 2, -2, 0, 1, 2, 0, 3, 11];

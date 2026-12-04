@@ -58,7 +58,6 @@ export default function App() {
   const [sleepTimerMin, setSleepTimerMin] = useState<number | null>(null);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
   const [activePlaylistId, setActivePlaylistId] = useState<string | null>(null);
-  const [isMasteringBypass, setIsMasteringBypass] = useState(false);
 
   const playlistResumeRef = useRef<Map<string, { trackId: string; positionSeconds: number }>>(new Map());
   const objectUrlsRef = useRef<string[]>([]);
@@ -312,14 +311,6 @@ export default function App() {
     webAudioPreviewEngine.setEqualizerAndReverb(equalizerPreset, rev);
   };
 
-  const handleToggleMasteringBypass = () => {
-    setIsMasteringBypass((prev) => {
-      const next = !prev;
-      webAudioPreviewEngine.setMasteringBypass(next);
-      return next;
-    });
-  };
-
   const handleImportAudioFiles = (fileList: FileList) => {
     const imported: PreviewTrack[] = [];
     Array.from(fileList).forEach((file, idx) => {
@@ -401,8 +392,6 @@ export default function App() {
             onChangeSpeed={handleChangeSpeed}
             onChangeReverb={handleChangeReverb}
             onChangeSleepTimer={setSleepTimerMin}
-            isMasteringBypass={isMasteringBypass}
-            onToggleMasteringBypass={handleToggleMasteringBypass}
             onImportAudioFiles={handleImportAudioFiles}
           />
         </div>

@@ -64,17 +64,17 @@ struct PresetDspConfig {
 
 constexpr std::array<PresetDspConfig, 6> kPresets = {{
     // 0: normal (pure phase-coherent direct output, dry by default)
-    {0.00, 0.25, 0.65, 1.00, -0.6, -2.4, -2.4, 1.2, -2.1, 2.8},
+    {0.00, 0.25, 0.65, 1.00, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
     // 1: room
-    {0.14, 0.42, 0.58, 1.06, -0.6, -2.4, -2.3, 1.1, -2.1, 2.6},
+    {0.14, 0.42, 0.58, 1.06, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
     // 2: hall
-    {0.21, 0.72, 0.45, 1.10, -0.2, -2.4, -2.6, 1.2, -2.2, 2.9},
+    {0.21, 0.72, 0.45, 1.10, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
     // 3: stadium
-    {0.27, 0.88, 0.35, 1.12, 0.1, -2.5, -2.7, 1.3, -2.0, 3.1},
+    {0.27, 0.88, 0.35, 1.12, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
     // 4: plate
-    {0.17, 0.58, 0.30, 1.08, -0.9, -2.5, -2.4, 1.4, -1.7, 3.2},
+    {0.17, 0.58, 0.30, 1.08, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
     // 5: studio
-    {0.09, 0.32, 0.70, 1.04, -0.4, -2.2, -2.4, 1.3, -1.9, 3.0},
+    {0.09, 0.32, 0.70, 1.04, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0},
 }};
 
 inline double clampDouble(double v, double lo, double hi) {
@@ -1037,13 +1037,19 @@ VIORIK_EXPORT void viorik_juce_process_interleaved(
         offset += chunk;
     }
 #else
-    const double trimLin = std::pow(10.0, st.computeSafeHeadroomDb() / 20.0);
-    const double ceilingLin = 0.6839;
+    const double safeHeadroomDb = st.computeSafeHeadroomDb();
+    const int32_t pid = st.presetId.load(std::memory_order_relaxed);
+    const double revMult = st.reverbMultiplier.load(std::memory_order_relaxed);
+    const bool normalDirectBypass =
+        pid == 0 && std::fabs(safeHeadroomDb) <= 0.05 && revMult <= 1.0;
+    if (normalDirectBypass) {
+        return;
+    }
+    const double trimLin = std::pow(10.0, safeHeadroomDb / 20.0);
+    const double ceilingLin = 0.9441;
     for (int32_t i = 0; i < numFrames; ++i) {
         for (int ch = 0; ch < numChannels; ++ch) {
             float s = static_cast<float>(interleavedPcm[i * numChannels + ch] * trimLin);
-            s = st.hp1.process(s, ch);
-            s = st.hp2.process(s, ch);
             const double absS = std::fabs(static_cast<double>(s));
             if (absS > ceilingLin) {
                 s = static_cast<float>(std::copysign(ceilingLin * std::tanh(absS / ceilingLin), s));

@@ -137,8 +137,6 @@ interface PhonePreviewProps {
   onChangeSpeed: (speed: number) => void;
   onChangeReverb: (rev: number) => void;
   onChangeSleepTimer: (mins: number | null) => void;
-  isMasteringBypass?: boolean;
-  onToggleMasteringBypass?: () => void;
   onImportAudioFiles?: (files: FileList) => void;
 }
 
@@ -192,8 +190,6 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
   onChangeSpeed,
   onChangeReverb,
   onChangeSleepTimer,
-  isMasteringBypass = false,
-  onToggleMasteringBypass,
   onImportAudioFiles,
 }) => {
   const [activeTab, setActiveTab] = useState<PhoneTab>('home');
@@ -2011,35 +2007,13 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
                     <ArrowLeft className={`w-3.5 h-3.5 ${isArabic ? 'rotate-180' : ''}`} />
                     <span>{isArabic ? 'رجوع' : 'Back'}</span>
                   </button>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-8 h-8 shrink-0 rounded-xl border flex items-center justify-center ${th.iconWellAlt}`}>
-                        <Volume2 className="w-4 h-4" />
-                      </div>
-                      <h3 className={`text-base font-extrabold truncate ${th.textPrimary}`}>
-                        {isArabic ? 'إعدادات التشغيل والصوت' : 'Playback & Audio'}
-                      </h3>
+                  <div className="flex items-center gap-2.5 mb-4">
+                    <div className={`w-8 h-8 shrink-0 rounded-xl border flex items-center justify-center ${th.iconWellAlt}`}>
+                      <Volume2 className="w-4 h-4" />
                     </div>
-                    {onToggleMasteringBypass && (
-                      <button
-                        type="button"
-                        data-testid="mastering-ab-toggle"
-                        onClick={onToggleMasteringBypass}
-                        className={`px-2.5 py-1.5 rounded-xl text-[10px] font-bold border transition-colors shrink-0 ${
-                          !isMasteringBypass
-                            ? 'bg-purple-600 border-purple-500 text-white'
-                            : th.chipIdle
-                        }`}
-                      >
-                        {!isMasteringBypass
-                          ? isArabic
-                            ? 'صوت إنستا: مفعّل'
-                            : 'Insta Sound: On'
-                          : isArabic
-                            ? 'الصوت الأصلي'
-                            : 'Original Audio'}
-                      </button>
-                    )}
+                    <h3 className={`text-base font-extrabold truncate ${th.textPrimary}`}>
+                      {isArabic ? 'إعدادات التشغيل والصوت' : 'Playback & Audio'}
+                    </h3>
                   </div>
 
                   <div className={`rounded-3xl border overflow-hidden divide-y ${th.card} ${th.divide}`}>
