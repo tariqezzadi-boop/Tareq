@@ -1,0 +1,1044 @@
+{
+  "generatedAt": "2026-11-25T01:22:19.197Z",
+  "note": "Measured directly from user Samsung Galaxy screen recordings (48000Hz stereo 192kbps AAC). IG track = YALA (Super Slowed); App track = YALA (Ultra Slowed) in old Room preset.",
+  "segments": {
+    "instagram_intro_0_15s": {
+      "sampleRateHz": 48000,
+      "durationSec": 15,
+      "midRmsDbfs": -19.41,
+      "sideRmsDbfs": -28.61,
+      "samplePeakDbfs": -6.56,
+      "clippedSamples": 0,
+      "lrCorrelation": 0.787,
+      "bandsRel1kAndWidth": {
+        "45": {
+          "midDb": 41.89,
+          "sideDb": 11.04,
+          "sideMinusMidDb": -30.85,
+          "rel1kDb": 13.75
+        },
+        "63": {
+          "midDb": 40.48,
+          "sideDb": 14.59,
+          "sideMinusMidDb": -25.88,
+          "rel1kDb": 12.34
+        },
+        "80": {
+          "midDb": 35.88,
+          "sideDb": 13.28,
+          "sideMinusMidDb": -22.6,
+          "rel1kDb": 7.74
+        },
+        "100": {
+          "midDb": 34.23,
+          "sideDb": 13.16,
+          "sideMinusMidDb": -21.07,
+          "rel1kDb": 6.09
+        },
+        "125": {
+          "midDb": 29.71,
+          "sideDb": 13.67,
+          "sideMinusMidDb": -16.04,
+          "rel1kDb": 1.57
+        },
+        "160": {
+          "midDb": 33.61,
+          "sideDb": 27.39,
+          "sideMinusMidDb": -6.22,
+          "rel1kDb": 5.47
+        },
+        "200": {
+          "midDb": 34.48,
+          "sideDb": 28.2,
+          "sideMinusMidDb": -6.28,
+          "rel1kDb": 6.34
+        },
+        "250": {
+          "midDb": 33.24,
+          "sideDb": 26.92,
+          "sideMinusMidDb": -6.32,
+          "rel1kDb": 5.1
+        },
+        "315": {
+          "midDb": 34.59,
+          "sideDb": 29.37,
+          "sideMinusMidDb": -5.22,
+          "rel1kDb": 6.45
+        },
+        "400": {
+          "midDb": 32.67,
+          "sideDb": 26.58,
+          "sideMinusMidDb": -6.1,
+          "rel1kDb": 4.53
+        },
+        "500": {
+          "midDb": 29.2,
+          "sideDb": 23.74,
+          "sideMinusMidDb": -5.47,
+          "rel1kDb": 1.06
+        },
+        "630": {
+          "midDb": 30.27,
+          "sideDb": 25.52,
+          "sideMinusMidDb": -4.75,
+          "rel1kDb": 2.13
+        },
+        "800": {
+          "midDb": 33.07,
+          "sideDb": 29.27,
+          "sideMinusMidDb": -3.79,
+          "rel1kDb": 4.93
+        },
+        "1000": {
+          "midDb": 28.14,
+          "sideDb": 23.72,
+          "sideMinusMidDb": -4.42,
+          "rel1kDb": 0
+        },
+        "1250": {
+          "midDb": 25.06,
+          "sideDb": 20.42,
+          "sideMinusMidDb": -4.63,
+          "rel1kDb": -3.08
+        },
+        "1600": {
+          "midDb": 22.31,
+          "sideDb": 17.67,
+          "sideMinusMidDb": -4.64,
+          "rel1kDb": -5.83
+        },
+        "2000": {
+          "midDb": 20,
+          "sideDb": 14.92,
+          "sideMinusMidDb": -5.08,
+          "rel1kDb": -8.14
+        },
+        "2500": {
+          "midDb": 17.93,
+          "sideDb": 10.89,
+          "sideMinusMidDb": -7.04,
+          "rel1kDb": -10.21
+        },
+        "3150": {
+          "midDb": 18.49,
+          "sideDb": 12.31,
+          "sideMinusMidDb": -6.18,
+          "rel1kDb": -9.65
+        },
+        "4000": {
+          "midDb": 16.95,
+          "sideDb": 9.29,
+          "sideMinusMidDb": -7.66,
+          "rel1kDb": -11.19
+        },
+        "5000": {
+          "midDb": 16.06,
+          "sideDb": 8.77,
+          "sideMinusMidDb": -7.29,
+          "rel1kDb": -12.08
+        },
+        "6300": {
+          "midDb": 19.63,
+          "sideDb": 13.94,
+          "sideMinusMidDb": -5.7,
+          "rel1kDb": -8.51
+        },
+        "8000": {
+          "midDb": 18.96,
+          "sideDb": 12.11,
+          "sideMinusMidDb": -6.85,
+          "rel1kDb": -9.18
+        },
+        "10000": {
+          "midDb": 12.8,
+          "sideDb": 7.01,
+          "sideMinusMidDb": -5.79,
+          "rel1kDb": -15.34
+        },
+        "12500": {
+          "midDb": 4.68,
+          "sideDb": -0.7,
+          "sideMinusMidDb": -5.38,
+          "rel1kDb": -23.46
+        },
+        "16000": {
+          "midDb": -6.98,
+          "sideDb": -11.42,
+          "sideMinusMidDb": -4.44,
+          "rel1kDb": -35.12
+        },
+        "31.5": {
+          "midDb": 41.69,
+          "sideDb": 6.05,
+          "sideMinusMidDb": -35.64,
+          "rel1kDb": 13.55
+        }
+      }
+    },
+    "instagram_drop1_16_30s": {
+      "sampleRateHz": 48000,
+      "durationSec": 14,
+      "midRmsDbfs": -13.17,
+      "sideRmsDbfs": -22.17,
+      "samplePeakDbfs": -3.9,
+      "clippedSamples": 0,
+      "lrCorrelation": 0.7766,
+      "bandsRel1kAndWidth": {
+        "45": {
+          "midDb": 49.3,
+          "sideDb": 30.85,
+          "sideMinusMidDb": -18.45,
+          "rel1kDb": 13.36
+        },
+        "63": {
+          "midDb": 45.84,
+          "sideDb": 33.36,
+          "sideMinusMidDb": -12.48,
+          "rel1kDb": 9.9
+        },
+        "80": {
+          "midDb": 37.1,
+          "sideDb": 32.66,
+          "sideMinusMidDb": -4.44,
+          "rel1kDb": 1.16
+        },
+        "100": {
+          "midDb": 37.29,
+          "sideDb": 33.66,
+          "sideMinusMidDb": -3.63,
+          "rel1kDb": 1.35
+        },
+        "125": {
+          "midDb": 36.71,
+          "sideDb": 33.79,
+          "sideMinusMidDb": -2.92,
+          "rel1kDb": 0.77
+        },
+        "160": {
+          "midDb": 39.26,
+          "sideDb": 33.05,
+          "sideMinusMidDb": -6.2,
+          "rel1kDb": 3.32
+        },
+        "200": {
+          "midDb": 37.96,
+          "sideDb": 32,
+          "sideMinusMidDb": -5.96,
+          "rel1kDb": 2.02
+        },
+        "250": {
+          "midDb": 36.2,
+          "sideDb": 30.61,
+          "sideMinusMidDb": -5.59,
+          "rel1kDb": 0.26
+        },
+        "315": {
+          "midDb": 36.22,
+          "sideDb": 34.26,
+          "sideMinusMidDb": -1.96,
+          "rel1kDb": 0.28
+        },
+        "400": {
+          "midDb": 35.41,
+          "sideDb": 31.87,
+          "sideMinusMidDb": -3.53,
+          "rel1kDb": -0.53
+        },
+        "500": {
+          "midDb": 34.41,
+          "sideDb": 30.37,
+          "sideMinusMidDb": -4.05,
+          "rel1kDb": -1.53
+        },
+        "630": {
+          "midDb": 35.34,
+          "sideDb": 31.36,
+          "sideMinusMidDb": -3.98,
+          "rel1kDb": -0.6
+        },
+        "800": {
+          "midDb": 36.09,
+          "sideDb": 32.33,
+          "sideMinusMidDb": -3.76,
+          "rel1kDb": 0.15
+        },
+        "1000": {
+          "midDb": 35.94,
+          "sideDb": 31.45,
+          "sideMinusMidDb": -4.49,
+          "rel1kDb": 0
+        },
+        "1250": {
+          "midDb": 31.47,
+          "sideDb": 27.24,
+          "sideMinusMidDb": -4.23,
+          "rel1kDb": -4.47
+        },
+        "1600": {
+          "midDb": 29.5,
+          "sideDb": 24.72,
+          "sideMinusMidDb": -4.77,
+          "rel1kDb": -6.44
+        },
+        "2000": {
+          "midDb": 26.55,
+          "sideDb": 21.16,
+          "sideMinusMidDb": -5.39,
+          "rel1kDb": -9.39
+        },
+        "2500": {
+          "midDb": 26.03,
+          "sideDb": 19.82,
+          "sideMinusMidDb": -6.21,
+          "rel1kDb": -9.91
+        },
+        "3150": {
+          "midDb": 25.38,
+          "sideDb": 18.04,
+          "sideMinusMidDb": -7.34,
+          "rel1kDb": -10.56
+        },
+        "4000": {
+          "midDb": 23.25,
+          "sideDb": 15.18,
+          "sideMinusMidDb": -8.08,
+          "rel1kDb": -12.69
+        },
+        "5000": {
+          "midDb": 22.28,
+          "sideDb": 14.02,
+          "sideMinusMidDb": -8.26,
+          "rel1kDb": -13.66
+        },
+        "6300": {
+          "midDb": 22.54,
+          "sideDb": 13.99,
+          "sideMinusMidDb": -8.55,
+          "rel1kDb": -13.4
+        },
+        "8000": {
+          "midDb": 21.73,
+          "sideDb": 12.11,
+          "sideMinusMidDb": -9.62,
+          "rel1kDb": -14.21
+        },
+        "10000": {
+          "midDb": 17.07,
+          "sideDb": 9.29,
+          "sideMinusMidDb": -7.78,
+          "rel1kDb": -18.87
+        },
+        "12500": {
+          "midDb": 10.42,
+          "sideDb": 2.53,
+          "sideMinusMidDb": -7.89,
+          "rel1kDb": -25.52
+        },
+        "16000": {
+          "midDb": 1.33,
+          "sideDb": -7.24,
+          "sideMinusMidDb": -8.58,
+          "rel1kDb": -34.61
+        },
+        "31.5": {
+          "midDb": 49.93,
+          "sideDb": 29.07,
+          "sideMinusMidDb": -20.86,
+          "rel1kDb": 13.99
+        }
+      }
+    },
+    "instagram_drop2_31_47s": {
+      "sampleRateHz": 48000,
+      "durationSec": 16,
+      "midRmsDbfs": -14.01,
+      "sideRmsDbfs": -22.46,
+      "samplePeakDbfs": -3.54,
+      "clippedSamples": 0,
+      "lrCorrelation": 0.7501,
+      "bandsRel1kAndWidth": {
+        "45": {
+          "midDb": 48.22,
+          "sideDb": 29.44,
+          "sideMinusMidDb": -18.78,
+          "rel1kDb": 13
+        },
+        "63": {
+          "midDb": 44.53,
+          "sideDb": 32.17,
+          "sideMinusMidDb": -12.36,
+          "rel1kDb": 9.31
+        },
+        "80": {
+          "midDb": 35.74,
+          "sideDb": 31.92,
+          "sideMinusMidDb": -3.82,
+          "rel1kDb": 0.52
+        },
+        "100": {
+          "midDb": 36.1,
+          "sideDb": 33.42,
+          "sideMinusMidDb": -2.68,
+          "rel1kDb": 0.88
+        },
+        "125": {
+          "midDb": 35.34,
+          "sideDb": 33.32,
+          "sideMinusMidDb": -2.03,
+          "rel1kDb": 0.12
+        },
+        "160": {
+          "midDb": 37.61,
+          "sideDb": 32.66,
+          "sideMinusMidDb": -4.95,
+          "rel1kDb": 2.39
+        },
+        "200": {
+          "midDb": 37.06,
+          "sideDb": 31.21,
+          "sideMinusMidDb": -5.84,
+          "rel1kDb": 1.84
+        },
+        "250": {
+          "midDb": 35.95,
+          "sideDb": 30.67,
+          "sideMinusMidDb": -5.28,
+          "rel1kDb": 0.73
+        },
+        "315": {
+          "midDb": 36.05,
+          "sideDb": 33.67,
+          "sideMinusMidDb": -2.38,
+          "rel1kDb": 0.83
+        },
+        "400": {
+          "midDb": 35.47,
+          "sideDb": 31.42,
+          "sideMinusMidDb": -4.05,
+          "rel1kDb": 0.25
+        },
+        "500": {
+          "midDb": 34.89,
+          "sideDb": 31.05,
+          "sideMinusMidDb": -3.84,
+          "rel1kDb": -0.33
+        },
+        "630": {
+          "midDb": 36.76,
+          "sideDb": 32.21,
+          "sideMinusMidDb": -4.55,
+          "rel1kDb": 1.54
+        },
+        "800": {
+          "midDb": 35.15,
+          "sideDb": 31.55,
+          "sideMinusMidDb": -3.6,
+          "rel1kDb": -0.07
+        },
+        "1000": {
+          "midDb": 35.22,
+          "sideDb": 31.48,
+          "sideMinusMidDb": -3.74,
+          "rel1kDb": 0
+        },
+        "1250": {
+          "midDb": 32.33,
+          "sideDb": 27.77,
+          "sideMinusMidDb": -4.56,
+          "rel1kDb": -2.89
+        },
+        "1600": {
+          "midDb": 29.17,
+          "sideDb": 24.93,
+          "sideMinusMidDb": -4.24,
+          "rel1kDb": -6.05
+        },
+        "2000": {
+          "midDb": 26.55,
+          "sideDb": 21.32,
+          "sideMinusMidDb": -5.23,
+          "rel1kDb": -8.67
+        },
+        "2500": {
+          "midDb": 26.24,
+          "sideDb": 20,
+          "sideMinusMidDb": -6.24,
+          "rel1kDb": -8.98
+        },
+        "3150": {
+          "midDb": 26.24,
+          "sideDb": 18.94,
+          "sideMinusMidDb": -7.3,
+          "rel1kDb": -8.98
+        },
+        "4000": {
+          "midDb": 23.23,
+          "sideDb": 15.44,
+          "sideMinusMidDb": -7.79,
+          "rel1kDb": -11.99
+        },
+        "5000": {
+          "midDb": 21.21,
+          "sideDb": 13.12,
+          "sideMinusMidDb": -8.09,
+          "rel1kDb": -14.01
+        },
+        "6300": {
+          "midDb": 22.29,
+          "sideDb": 13.26,
+          "sideMinusMidDb": -9.02,
+          "rel1kDb": -12.93
+        },
+        "8000": {
+          "midDb": 20.63,
+          "sideDb": 11.14,
+          "sideMinusMidDb": -9.5,
+          "rel1kDb": -14.59
+        },
+        "10000": {
+          "midDb": 16.2,
+          "sideDb": 8.06,
+          "sideMinusMidDb": -8.14,
+          "rel1kDb": -19.02
+        },
+        "12500": {
+          "midDb": 8.69,
+          "sideDb": 0.98,
+          "sideMinusMidDb": -7.71,
+          "rel1kDb": -26.53
+        },
+        "16000": {
+          "midDb": 0.16,
+          "sideDb": -8.9,
+          "sideMinusMidDb": -9.06,
+          "rel1kDb": -35.06
+        },
+        "31.5": {
+          "midDb": 48.93,
+          "sideDb": 28.36,
+          "sideMinusMidDb": -20.57,
+          "rel1kDb": 13.71
+        }
+      }
+    },
+    "app_full_2_22s": {
+      "sampleRateHz": 48000,
+      "durationSec": 20,
+      "midRmsDbfs": -11.24,
+      "sideRmsDbfs": -20.13,
+      "samplePeakDbfs": -1.17,
+      "clippedSamples": 0,
+      "lrCorrelation": 0.7714,
+      "bandsRel1kAndWidth": {
+        "45": {
+          "midDb": 50.45,
+          "sideDb": 34.96,
+          "sideMinusMidDb": -15.49,
+          "rel1kDb": 17.94
+        },
+        "63": {
+          "midDb": 45.77,
+          "sideDb": 36.81,
+          "sideMinusMidDb": -8.96,
+          "rel1kDb": 13.26
+        },
+        "80": {
+          "midDb": 39.56,
+          "sideDb": 34.87,
+          "sideMinusMidDb": -4.69,
+          "rel1kDb": 7.05
+        },
+        "100": {
+          "midDb": 41.01,
+          "sideDb": 36.99,
+          "sideMinusMidDb": -4.01,
+          "rel1kDb": 8.5
+        },
+        "125": {
+          "midDb": 40.24,
+          "sideDb": 36.44,
+          "sideMinusMidDb": -3.8,
+          "rel1kDb": 7.73
+        },
+        "160": {
+          "midDb": 36.6,
+          "sideDb": 33.08,
+          "sideMinusMidDb": -3.52,
+          "rel1kDb": 4.09
+        },
+        "200": {
+          "midDb": 43.09,
+          "sideDb": 36.58,
+          "sideMinusMidDb": -6.51,
+          "rel1kDb": 10.58
+        },
+        "250": {
+          "midDb": 42.23,
+          "sideDb": 36.04,
+          "sideMinusMidDb": -6.19,
+          "rel1kDb": 9.72
+        },
+        "315": {
+          "midDb": 39.67,
+          "sideDb": 37.16,
+          "sideMinusMidDb": -2.5,
+          "rel1kDb": 7.16
+        },
+        "400": {
+          "midDb": 37.91,
+          "sideDb": 32.93,
+          "sideMinusMidDb": -4.97,
+          "rel1kDb": 5.4
+        },
+        "500": {
+          "midDb": 36.83,
+          "sideDb": 32.12,
+          "sideMinusMidDb": -4.71,
+          "rel1kDb": 4.32
+        },
+        "630": {
+          "midDb": 39.78,
+          "sideDb": 35.89,
+          "sideMinusMidDb": -3.89,
+          "rel1kDb": 7.27
+        },
+        "800": {
+          "midDb": 36.06,
+          "sideDb": 32.18,
+          "sideMinusMidDb": -3.88,
+          "rel1kDb": 3.55
+        },
+        "1000": {
+          "midDb": 32.51,
+          "sideDb": 27.92,
+          "sideMinusMidDb": -4.59,
+          "rel1kDb": 0
+        },
+        "1250": {
+          "midDb": 33.3,
+          "sideDb": 27.86,
+          "sideMinusMidDb": -5.44,
+          "rel1kDb": 0.79
+        },
+        "1600": {
+          "midDb": 28.15,
+          "sideDb": 20.29,
+          "sideMinusMidDb": -7.86,
+          "rel1kDb": -4.36
+        },
+        "2000": {
+          "midDb": 28.89,
+          "sideDb": 20.65,
+          "sideMinusMidDb": -8.24,
+          "rel1kDb": -3.62
+        },
+        "2500": {
+          "midDb": 28.79,
+          "sideDb": 19.66,
+          "sideMinusMidDb": -9.13,
+          "rel1kDb": -3.72
+        },
+        "3150": {
+          "midDb": 27.35,
+          "sideDb": 17.8,
+          "sideMinusMidDb": -9.55,
+          "rel1kDb": -5.16
+        },
+        "4000": {
+          "midDb": 25.69,
+          "sideDb": 14.28,
+          "sideMinusMidDb": -11.42,
+          "rel1kDb": -6.82
+        },
+        "5000": {
+          "midDb": 23.92,
+          "sideDb": 13.52,
+          "sideMinusMidDb": -10.4,
+          "rel1kDb": -8.59
+        },
+        "6300": {
+          "midDb": 25.03,
+          "sideDb": 14.56,
+          "sideMinusMidDb": -10.47,
+          "rel1kDb": -7.48
+        },
+        "8000": {
+          "midDb": 21.21,
+          "sideDb": 11.02,
+          "sideMinusMidDb": -10.18,
+          "rel1kDb": -11.3
+        },
+        "10000": {
+          "midDb": 16.2,
+          "sideDb": 5.63,
+          "sideMinusMidDb": -10.57,
+          "rel1kDb": -16.31
+        },
+        "12500": {
+          "midDb": 5.05,
+          "sideDb": -0.57,
+          "sideMinusMidDb": -5.63,
+          "rel1kDb": -27.46
+        },
+        "16000": {
+          "midDb": -9.04,
+          "sideDb": -13.67,
+          "sideMinusMidDb": -4.63,
+          "rel1kDb": -41.55
+        },
+        "31.5": {
+          "midDb": 51.75,
+          "sideDb": 33.6,
+          "sideMinusMidDb": -18.15,
+          "rel1kDb": 19.24
+        }
+      }
+    },
+    "app_drop_15_29s": {
+      "sampleRateHz": 48000,
+      "durationSec": 14,
+      "midRmsDbfs": -7.76,
+      "sideRmsDbfs": -16.59,
+      "samplePeakDbfs": -1.07,
+      "clippedSamples": 0,
+      "lrCorrelation": 0.7684,
+      "bandsRel1kAndWidth": {
+        "45": {
+          "midDb": 54.15,
+          "sideDb": 38.32,
+          "sideMinusMidDb": -15.83,
+          "rel1kDb": 16.28
+        },
+        "63": {
+          "midDb": 49.4,
+          "sideDb": 40.68,
+          "sideMinusMidDb": -8.73,
+          "rel1kDb": 11.53
+        },
+        "80": {
+          "midDb": 42.96,
+          "sideDb": 39.17,
+          "sideMinusMidDb": -3.79,
+          "rel1kDb": 5.09
+        },
+        "100": {
+          "midDb": 44.57,
+          "sideDb": 41.35,
+          "sideMinusMidDb": -3.22,
+          "rel1kDb": 6.7
+        },
+        "125": {
+          "midDb": 44.1,
+          "sideDb": 40.92,
+          "sideMinusMidDb": -3.19,
+          "rel1kDb": 6.23
+        },
+        "160": {
+          "midDb": 42.19,
+          "sideDb": 38.44,
+          "sideMinusMidDb": -3.75,
+          "rel1kDb": 4.32
+        },
+        "200": {
+          "midDb": 42.9,
+          "sideDb": 37.88,
+          "sideMinusMidDb": -5.02,
+          "rel1kDb": 5.03
+        },
+        "250": {
+          "midDb": 41.6,
+          "sideDb": 37.11,
+          "sideMinusMidDb": -4.49,
+          "rel1kDb": 3.73
+        },
+        "315": {
+          "midDb": 43.34,
+          "sideDb": 40.71,
+          "sideMinusMidDb": -2.63,
+          "rel1kDb": 5.47
+        },
+        "400": {
+          "midDb": 40.82,
+          "sideDb": 36.36,
+          "sideMinusMidDb": -4.46,
+          "rel1kDb": 2.95
+        },
+        "500": {
+          "midDb": 40.19,
+          "sideDb": 35.96,
+          "sideMinusMidDb": -4.22,
+          "rel1kDb": 2.32
+        },
+        "630": {
+          "midDb": 42.06,
+          "sideDb": 38.57,
+          "sideMinusMidDb": -3.49,
+          "rel1kDb": 4.19
+        },
+        "800": {
+          "midDb": 39.06,
+          "sideDb": 35.73,
+          "sideMinusMidDb": -3.33,
+          "rel1kDb": 1.19
+        },
+        "1000": {
+          "midDb": 37.87,
+          "sideDb": 34.34,
+          "sideMinusMidDb": -3.53,
+          "rel1kDb": 0
+        },
+        "1250": {
+          "midDb": 34.46,
+          "sideDb": 29.55,
+          "sideMinusMidDb": -4.91,
+          "rel1kDb": -3.41
+        },
+        "1600": {
+          "midDb": 31.65,
+          "sideDb": 25.06,
+          "sideMinusMidDb": -6.6,
+          "rel1kDb": -6.22
+        },
+        "2000": {
+          "midDb": 31.52,
+          "sideDb": 23.99,
+          "sideMinusMidDb": -7.53,
+          "rel1kDb": -6.35
+        },
+        "2500": {
+          "midDb": 30.42,
+          "sideDb": 21.29,
+          "sideMinusMidDb": -9.13,
+          "rel1kDb": -7.45
+        },
+        "3150": {
+          "midDb": 29.83,
+          "sideDb": 20.69,
+          "sideMinusMidDb": -9.13,
+          "rel1kDb": -8.04
+        },
+        "4000": {
+          "midDb": 28.39,
+          "sideDb": 18,
+          "sideMinusMidDb": -10.39,
+          "rel1kDb": -9.48
+        },
+        "5000": {
+          "midDb": 27.04,
+          "sideDb": 17.45,
+          "sideMinusMidDb": -9.59,
+          "rel1kDb": -10.83
+        },
+        "6300": {
+          "midDb": 28.26,
+          "sideDb": 18.16,
+          "sideMinusMidDb": -10.1,
+          "rel1kDb": -9.61
+        },
+        "8000": {
+          "midDb": 24.73,
+          "sideDb": 14.88,
+          "sideMinusMidDb": -9.85,
+          "rel1kDb": -13.14
+        },
+        "10000": {
+          "midDb": 19.89,
+          "sideDb": 9.55,
+          "sideMinusMidDb": -10.34,
+          "rel1kDb": -17.98
+        },
+        "12500": {
+          "midDb": 8.81,
+          "sideDb": 3.37,
+          "sideMinusMidDb": -5.44,
+          "rel1kDb": -29.06
+        },
+        "16000": {
+          "midDb": -4.2,
+          "sideDb": -10.09,
+          "sideMinusMidDb": -5.89,
+          "rel1kDb": -42.07
+        },
+        "31.5": {
+          "midDb": 55.58,
+          "sideDb": 36.93,
+          "sideMinusMidDb": -18.64,
+          "rel1kDb": 17.71
+        }
+      }
+    },
+    "app_chorus_settings_50_59s": {
+      "sampleRateHz": 48000,
+      "durationSec": 9,
+      "midRmsDbfs": -2.92,
+      "sideRmsDbfs": -9.19,
+      "samplePeakDbfs": 0,
+      "clippedSamples": 137914,
+      "lrCorrelation": 0.6184,
+      "bandsRel1kAndWidth": {
+        "45": {
+          "midDb": 60.23,
+          "sideDb": 52.08,
+          "sideMinusMidDb": -8.14,
+          "rel1kDb": 25.88
+        },
+        "63": {
+          "midDb": 56.31,
+          "sideDb": 49.31,
+          "sideMinusMidDb": -7,
+          "rel1kDb": 21.96
+        },
+        "80": {
+          "midDb": 48.03,
+          "sideDb": 46.12,
+          "sideMinusMidDb": -1.91,
+          "rel1kDb": 13.68
+        },
+        "100": {
+          "midDb": 49.58,
+          "sideDb": 47.08,
+          "sideMinusMidDb": -2.5,
+          "rel1kDb": 15.23
+        },
+        "125": {
+          "midDb": 48.61,
+          "sideDb": 46.56,
+          "sideMinusMidDb": -2.05,
+          "rel1kDb": 14.26
+        },
+        "160": {
+          "midDb": 46.66,
+          "sideDb": 44.39,
+          "sideMinusMidDb": -2.27,
+          "rel1kDb": 12.31
+        },
+        "200": {
+          "midDb": 45.21,
+          "sideDb": 43.08,
+          "sideMinusMidDb": -2.13,
+          "rel1kDb": 10.86
+        },
+        "250": {
+          "midDb": 42.15,
+          "sideDb": 39.99,
+          "sideMinusMidDb": -2.16,
+          "rel1kDb": 7.8
+        },
+        "315": {
+          "midDb": 43.21,
+          "sideDb": 41.31,
+          "sideMinusMidDb": -1.9,
+          "rel1kDb": 8.86
+        },
+        "400": {
+          "midDb": 39.64,
+          "sideDb": 37.19,
+          "sideMinusMidDb": -2.46,
+          "rel1kDb": 5.29
+        },
+        "500": {
+          "midDb": 38.34,
+          "sideDb": 35.82,
+          "sideMinusMidDb": -2.53,
+          "rel1kDb": 3.99
+        },
+        "630": {
+          "midDb": 40.23,
+          "sideDb": 37.01,
+          "sideMinusMidDb": -3.22,
+          "rel1kDb": 5.88
+        },
+        "800": {
+          "midDb": 38.3,
+          "sideDb": 34.99,
+          "sideMinusMidDb": -3.32,
+          "rel1kDb": 3.95
+        },
+        "1000": {
+          "midDb": 34.35,
+          "sideDb": 31.21,
+          "sideMinusMidDb": -3.15,
+          "rel1kDb": 0
+        },
+        "1250": {
+          "midDb": 33.27,
+          "sideDb": 29.43,
+          "sideMinusMidDb": -3.84,
+          "rel1kDb": -1.08
+        },
+        "1600": {
+          "midDb": 31.31,
+          "sideDb": 26.8,
+          "sideMinusMidDb": -4.51,
+          "rel1kDb": -3.04
+        },
+        "2000": {
+          "midDb": 30.65,
+          "sideDb": 25.04,
+          "sideMinusMidDb": -5.6,
+          "rel1kDb": -3.7
+        },
+        "2500": {
+          "midDb": 29.98,
+          "sideDb": 24.3,
+          "sideMinusMidDb": -5.68,
+          "rel1kDb": -4.37
+        },
+        "3150": {
+          "midDb": 29.03,
+          "sideDb": 23.07,
+          "sideMinusMidDb": -5.96,
+          "rel1kDb": -5.32
+        },
+        "4000": {
+          "midDb": 27.67,
+          "sideDb": 21.98,
+          "sideMinusMidDb": -5.69,
+          "rel1kDb": -6.68
+        },
+        "5000": {
+          "midDb": 25.84,
+          "sideDb": 20.52,
+          "sideMinusMidDb": -5.32,
+          "rel1kDb": -8.51
+        },
+        "6300": {
+          "midDb": 26.86,
+          "sideDb": 21.39,
+          "sideMinusMidDb": -5.48,
+          "rel1kDb": -7.49
+        },
+        "8000": {
+          "midDb": 23.72,
+          "sideDb": 18.23,
+          "sideMinusMidDb": -5.49,
+          "rel1kDb": -10.63
+        },
+        "10000": {
+          "midDb": 19.45,
+          "sideDb": 14.02,
+          "sideMinusMidDb": -5.43,
+          "rel1kDb": -14.9
+        },
+        "12500": {
+          "midDb": 13.44,
+          "sideDb": 11.24,
+          "sideMinusMidDb": -2.2,
+          "rel1kDb": -20.91
+        },
+        "16000": {
+          "midDb": 17.97,
+          "sideDb": 16.54,
+          "sideMinusMidDb": -1.43,
+          "rel1kDb": -16.38
+        },
+        "31.5": {
+          "midDb": 61.08,
+          "sideDb": 52.99,
+          "sideMinusMidDb": -8.09,
+          "rel1kDb": 26.73
+        }
+      }
+    }
+  }
+}
